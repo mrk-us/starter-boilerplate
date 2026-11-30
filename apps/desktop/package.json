@@ -18,7 +18,7 @@
   "devDependencies": {
     "@repo/shared": "workspace:*",
     "@repo/typescript-config": "workspace:*",
-    "@types/node": "^26.6.5",
+    "@types/node": "^26.6.11",
     "electron": "43.8.3",
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
