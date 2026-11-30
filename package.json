@@ -17,14 +17,14 @@
     "typecheck": "turbo run typecheck"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.8",
+    "@biomejs/biome": "2.6.9",
     "@repo/typescript-config": "workspace:*",
     "convex": "^1.51.0",
-    "convex-test": "^0.0.73",
+    "convex-test": "^0.0.75",
     "husky": "^9.1.7",
     "turbo": "^2.11.13",
     "typescript": "^7.0.2",
-    "ultracite": "8.3.1"
+    "ultracite": "8.3.2"
   },
   "packageManager": "bun@1.4.4",
   "engines": {
