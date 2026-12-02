@@ -32,6 +32,7 @@ Reuse `packages/ui` primitives in the apps and leave their internal styles alone
 - A local Convex deployment runs Node actions with the `node` on `PATH`, which must be Node.js 22 or 24 even though the repo targets Node.js 26 (`nvm use 24` before `bun run dev`).
 - The app server signs visitor addresses with `WORKOS_API_KEY` and Convex verifies them, so both must use the same key.
 - Every dependency in a workspace `package.json` needs an owning unit in `.starter/manifest.json` under `packageDependencies`, or generation fails.
+- Agent skills are not committed here. create-app installs current versions into each generated project. Install any you need with `bunx skills add <source>` and leave `.agents/skills`, `.claude/skills` and `skills-lock.json` untracked.
 
 <!-- convex-ai-start -->
 
