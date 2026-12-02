@@ -1,11 +1,12 @@
 import React from "react";
+
 import { isClient } from "../utils/is-client";
 
-export function useEventListener<T extends Event = Event>(
+export const useEventListener = <T extends Event = Event>(
   eventName: string,
   handler: (event: T) => void,
   element = isClient ? window : undefined
-) {
+) => {
   const savedHandler = React.useRef<(event: T) => void>(handler);
 
   React.useEffect(() => {
@@ -27,4 +28,4 @@ export function useEventListener<T extends Event = Event>(
       element.removeEventListener(eventName, eventListener);
     };
   }, [eventName, element]);
-}
+};

@@ -12,16 +12,14 @@ interface ElectronWindowProps {
  * Deliberately server-rendered and free of runtime checks: identical markup on
  * web and desktop, with the root class doing all the branching.
  */
-export function ElectronWindow({ children }: ElectronWindowProps) {
-  return (
-    <div className="electron:fixed electron:inset-0 electron:block contents electron:overflow-hidden electron:bg-page">
-      <div
-        aria-hidden="true"
-        className="electron:fixed electron:inset-x-0 electron:top-0 electron:block hidden electron:h-(--titlebar-height) electron:[app-region:drag]"
-      />
-      <div className="electron:block contents electron:size-full electron:overflow-auto electron:pt-(--titlebar-height)">
-        {children}
-      </div>
+export const ElectronWindow = ({ children }: ElectronWindowProps) => (
+  <div className="electron:fixed electron:inset-0 electron:block electron:overflow-hidden electron:bg-page contents">
+    <div
+      aria-hidden="true"
+      className="electron:fixed electron:inset-x-0 electron:top-0 electron:block electron:h-(--titlebar-height) electron:[app-region:drag] hidden"
+    />
+    <div className="electron:block electron:size-full electron:overflow-auto electron:pt-(--titlebar-height) contents">
+      {children}
     </div>
-  );
-}
+  </div>
+);

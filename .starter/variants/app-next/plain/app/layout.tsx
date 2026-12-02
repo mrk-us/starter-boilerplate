@@ -1,8 +1,10 @@
 import { APP_DESCRIPTION, APP_NAME } from "@repo/config";
-import type { Metadata } from "next";
-import localFont from "next/font/local";
-import "@repo/ui/globals.css";
 import { cn } from "@repo/ui/lib/utils";
+import type { Metadata } from "next";
+
+import "@repo/ui/globals.css";
+import localFont from "next/font/local";
+
 import { DesktopClassSync } from "@/features/shared/components/desktop-class-sync";
 import { ElectronWindow } from "@/features/shared/components/electron-window";
 import { ThemeProvider } from "@/features/shared/providers/theme";
@@ -42,7 +44,7 @@ export default function RootLayout({
     >
       <body>
         <script
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: static pre-hydration script, no user input
+          // oxlint-disable-next-line react/no-danger -- static pre-hydration script, no user input
           dangerouslySetInnerHTML={{ __html: DESKTOP_ROOT_CLASS_SCRIPT }}
         />
         <DesktopClassSync />

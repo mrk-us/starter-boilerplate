@@ -1,12 +1,13 @@
 import { SUBSCRIPTION_PLAN } from "@repo/backend/convex/billing/constants";
 import { tryCatch } from "@repo/shared/utils";
 import { Button } from "@repo/ui/components";
+
 import {
   useReactivateSubscription,
   useSubscription,
 } from "@/features/billing/hooks";
 
-export function ResumeSubscription() {
+export const ResumeSubscription = () => {
   const { plan, cancelAtPeriodEnd, isLoading } = useSubscription();
   const { reactivate, isPending, error } = useReactivateSubscription();
 
@@ -15,7 +16,7 @@ export function ResumeSubscription() {
   }
 
   return (
-    <div className="mt-6 space-y-2 border-border border-t pt-6">
+    <div className="border-border mt-6 space-y-2 border-t pt-6">
       <Button
         disabled={isPending}
         onClick={() => tryCatch(reactivate())}
@@ -30,4 +31,4 @@ export function ResumeSubscription() {
       )}
     </div>
   );
-}
+};

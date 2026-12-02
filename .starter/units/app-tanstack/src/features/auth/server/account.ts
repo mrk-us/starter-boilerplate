@@ -6,12 +6,13 @@ import {
 } from "@repo/backend/convex/auth/validation";
 import { getErrorMessage, tryCatch } from "@repo/shared";
 import { createServerFn } from "@tanstack/react-start";
+
 import { getClientProof } from "./client-proof.server";
 import { convexHttpClient } from "./user-sync.server";
 
 // Server function errors are serialized to the browser, so send only the parsed
 // message and not the raw Convex request id and source location.
-async function relayErrorMessage<T>(call: Promise<T>) {
+const relayErrorMessage = async <T>(call: Promise<T>) => {
   const { data, error } = await tryCatch(call);
 
   if (error) {
@@ -19,7 +20,7 @@ async function relayErrorMessage<T>(call: Promise<T>) {
   }
 
   return data;
-}
+};
 
 export const checkEmail = createServerFn({ method: "POST" })
   .validator(checkEmailSchema)

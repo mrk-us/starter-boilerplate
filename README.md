@@ -47,8 +47,7 @@ The app sends the verification and password reset emails from that webhook. In t
 
 Sign-in, sign-up, and password reset limit each visitor by address. The app server signs the address and Convex checks the signature, so both must use the same `WORKOS_API_KEY`, and you must deploy them together. The app reads the last `X-Forwarded-For` entry, so your host must set that entry to the visitor's address. With a CDN in front of your host, the last entry is the CDN's address. Visitors then share one limit, and real users can be blocked.
 
-Configure the Stripe webhook endpoint with API version
-`2026-07-29.dahlia` at:
+Configure the Stripe webhook endpoint with API version `2026-07-29.dahlia` at:
 
 ```text
 https://<your-convex-site>.convex.site/stripe/webhooks
@@ -62,8 +61,8 @@ bun run dev:desktop     # Run apps/app and Electron together
 bun run build           # Build the full workspace
 bun run build:desktop   # Build and package the desktop app
 bun run typecheck       # Typecheck every workspace package
-bun run check           # Check with Ultracite and Biome
-bun run fix             # Apply Ultracite and Biome fixes
+bun run check           # Check with Ultracite, Oxlint, and Oxfmt
+bun run fix             # Apply Ultracite, Oxlint, and Oxfmt fixes
 bun run doctor          # Check the linting setup
 ```
 

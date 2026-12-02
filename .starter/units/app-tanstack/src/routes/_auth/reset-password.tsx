@@ -1,6 +1,7 @@
 import { APP_NAME } from "@repo/config";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
+
 import { ResetPasswordForm } from "@/features/auth/components";
 
 export const Route = createFileRoute("/_auth/reset-password")({

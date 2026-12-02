@@ -8,7 +8,9 @@ import {
   spyOn,
   test,
 } from "bun:test";
+
 import { convexTest } from "convex-test";
+
 import {
   getReturnPath as getNextReturnPath,
   getSignInDestination as getNextSignInDestination,
@@ -42,14 +44,13 @@ const previousEnvironment = Object.fromEntries(
   Object.keys(testEnvironment).map((key) => [key, process.env[key]])
 );
 
-const getUser =
-  mock<
-    (userId: string) => Promise<{
-      email: string;
-      name: string;
-      profilePictureUrl: null;
-    }>
-  >();
+const getUser = mock<
+  (userId: string) => Promise<{
+    email: string;
+    name: string;
+    profilePictureUrl: null;
+  }>
+>();
 
 beforeAll(async () => {
   Object.assign(process.env, testEnvironment);
@@ -63,25 +64,25 @@ beforeAll(async () => {
 afterAll(() => {
   for (const [key, value] of Object.entries(previousEnvironment)) {
     if (value === undefined) {
-      delete process.env[key];
+      Reflect.deleteProperty(process.env, key);
     } else {
       process.env[key] = value;
     }
   }
 });
 
+const mockWorkOSUser = (id: string, email: string, name: string) => {
+  getUser.mockImplementation((userId) =>
+    userId === id
+      ? Promise.resolve({ email, name, profilePictureUrl: null })
+      : Promise.reject(new Error(`Unexpected user ${userId}`))
+  );
+};
+
 describe("authenticated user sync", () => {
   afterEach(() => {
     getUser.mockReset();
   });
-
-  function mockWorkOSUser(id: string, email: string, name: string) {
-    getUser.mockImplementation((userId) =>
-      userId === id
-        ? Promise.resolve({ email, name, profilePictureUrl: null })
-        : Promise.reject(new Error(`Unexpected user ${userId}`))
-    );
-  }
 
   test("rejects anonymous user lookup and writes", async () => {
     const t = convexTest(schema, modules);
@@ -229,6 +230,7 @@ describe.each([
       "//evil.example",
       "/\\evil.example",
       "/\t/evil.example",
+      // oxlint-disable-next-line no-script-url -- the test asserts that a javascript: URL is rejected.
       "javascript:alert(1)",
     ])("rejects external or invalid destination %p", (path) => {
       expect(getReturnPath(path)).toBe("/");

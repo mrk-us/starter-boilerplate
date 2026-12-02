@@ -8,22 +8,19 @@ import {
   useAuth,
 } from "@workos-inc/authkit-nextjs/components";
 import { ConvexProviderWithAuth, ConvexReactClient } from "convex/react";
-import {
-  type ComponentProps,
-  type ReactNode,
-  useCallback,
-  useState,
-} from "react";
+import { useCallback, useState } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 type InitialAuth = ComponentProps<typeof AuthKitProvider>["initialAuth"];
 
-export function ConvexClientProvider({
+export const ConvexClientProvider = ({
   children,
   initialAuth,
 }: {
   children: ReactNode;
   initialAuth?: InitialAuth;
-}) {
+}) => {
+  // oxlint-disable-next-line react/hook-use-state -- the lazy initializer creates one client per mount, and the client is never replaced.
   const [convex] = useState(() => {
     const url = process.env.NEXT_PUBLIC_CONVEX_URL;
     if (!url) {
@@ -32,6 +29,7 @@ export function ConvexClientProvider({
     return new ConvexReactClient(url);
   });
 
+  // oxlint-disable-next-line react/hook-use-state -- the lazy initializer creates one client per mount, and the client is never replaced.
   const [queryClient] = useState(() => {
     const convexQueryClient = new ConvexQueryClient(convex);
     const client = new QueryClient({
@@ -48,6 +46,7 @@ export function ConvexClientProvider({
 
   return (
     <AuthKitProvider initialAuth={initialAuth}>
+      {/* oxlint-disable-next-line react/hooks -- ConvexProviderWithAuth takes the auth hook itself and calls it during render. */}
       <ConvexProviderWithAuth client={convex} useAuth={useAuthFromAuthKit}>
         <QueryClientProvider client={queryClient}>
           {children}
@@ -55,9 +54,9 @@ export function ConvexClientProvider({
       </ConvexProviderWithAuth>
     </AuthKitProvider>
   );
-}
+};
 
-function useAuthFromAuthKit() {
+const useAuthFromAuthKit = () => {
   const { user, loading: isLoading } = useAuth();
   const { getAccessToken, refresh } = useAccessToken();
 
@@ -91,4 +90,4 @@ function useAuthFromAuthKit() {
     isAuthenticated,
     isLoading,
   };
-}
+};

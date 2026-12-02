@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+
 import { AccountForm } from "@/features/user/components/account-form";
 
 export const metadata: Metadata = {

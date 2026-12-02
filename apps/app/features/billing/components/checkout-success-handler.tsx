@@ -17,7 +17,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
  *
  * @see https://raw.githubusercontent.com/t3dotgg/stripe-recommendations/refs/heads/main/README.md
  */
-export function CheckoutSuccessHandler() {
+export const CheckoutSuccessHandler = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const preCheckoutHash = searchParams.get("preCheckoutHash");
@@ -100,6 +100,7 @@ export function CheckoutSuccessHandler() {
       return;
     }
 
+    // oxlint-disable-next-line react/set-state-in-effect -- the status reports the Stripe sync and navigation this effect starts once the subscription hash loads.
     handleCheckoutSuccess();
   }, [currentHash, handleCheckoutSuccess]);
 
@@ -108,7 +109,7 @@ export function CheckoutSuccessHandler() {
       <div className="flex flex-col items-center gap-2">
         {status === "checking" && (
           <>
-            <div className="size-8 animate-spin rounded-full border-4 border-muted border-t-primary" />
+            <div className="border-muted border-t-primary size-8 animate-spin rounded-full border-4" />
             <p className="text-muted-foreground">
               Verifying your subscription...
             </p>
@@ -116,22 +117,22 @@ export function CheckoutSuccessHandler() {
         )}
         {status === "syncing" && (
           <>
-            <div className="size-8 animate-spin rounded-full border-4 border-muted border-t-primary" />
+            <div className="border-muted border-t-primary size-8 animate-spin rounded-full border-4" />
             <p className="text-muted-foreground">Confirming with Stripe...</p>
           </>
         )}
         {status === "redirecting" && (
           <>
-            <div className="size-8 animate-spin rounded-full border-4 border-muted border-t-primary" />
+            <div className="border-muted border-t-primary size-8 animate-spin rounded-full border-4" />
             <p className="text-muted-foreground">Redirecting to billing...</p>
           </>
         )}
         {error && (
-          <p className="mt-2 text-destructive text-sm">
+          <p className="text-destructive mt-2 text-sm">
             {error}. Redirecting...
           </p>
         )}
       </div>
     </div>
   );
-}
+};

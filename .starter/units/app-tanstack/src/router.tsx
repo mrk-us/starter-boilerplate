@@ -9,11 +9,13 @@ import {
 } from "@workos/authkit-tanstack-react-start/client";
 import { ConvexProviderWithAuth } from "convex/react";
 import { useCallback, useMemo } from "react";
+
 import { ErrorPage } from "@/features/shared/components/error-page";
 import { NotFoundPage } from "@/features/shared/components/not-found-page";
+
 import { routeTree } from "./routeTree.gen";
 
-export function getRouter() {
+export const getRouter = () => {
   const convexUrl = import.meta.env.VITE_CONVEX_URL;
 
   if (!convexUrl) {
@@ -59,13 +61,13 @@ export function getRouter() {
   setupRouterSsrQueryIntegration({ queryClient, router });
 
   return router;
-}
+};
 
 /**
  * Bridges AuthKit's session state to Convex, which expects to be handed a fresh
  * JWT on demand rather than reading one from context.
  */
-function useAuthFromAuthKit() {
+const useAuthFromAuthKit = () => {
   const { user, loading } = useAuth();
   const { getAccessToken, refresh } = useAccessToken();
 
@@ -99,7 +101,7 @@ function useAuthFromAuthKit() {
     }),
     [loading, user, fetchAccessToken]
   );
-}
+};
 
 declare module "@tanstack/react-router" {
   interface Register {

@@ -22,6 +22,7 @@ import {
 } from "@repo/ui/components/avatar";
 import { IconUser } from "@tabler/icons-react";
 import { z } from "zod";
+
 import {
   useCurrentUser,
   useDeleteAccount,
@@ -35,7 +36,7 @@ const accountFormSchema = z.object({
 
 type FormData = z.infer<typeof accountFormSchema>;
 
-export function AccountForm() {
+export const AccountForm = () => {
   const { user } = useCurrentUser();
 
   const { updateName, isPending: isUpdatingName, savedName } = useUpdateName();
@@ -107,9 +108,7 @@ export function AccountForm() {
         <form.Subscribe selector={(state) => state.values.name}>
           {(name) =>
             name === savedName ? (
-              <p className="text-sm" role="status">
-                Name saved.
-              </p>
+              <output className="block text-sm">Name saved.</output>
             ) : null
           }
         </form.Subscribe>
@@ -148,4 +147,4 @@ export function AccountForm() {
       </AlertDialog>
     </main>
   );
-}
+};

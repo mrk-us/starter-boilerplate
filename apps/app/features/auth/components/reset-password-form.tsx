@@ -6,12 +6,14 @@ import { FieldGroup, Form, FormSubmit, useAppForm } from "@repo/ui/components";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import type { z } from "zod";
-import { AuthCard } from "@/features/auth/components";
+
 import { useResetPassword } from "@/features/auth/hooks";
+
+import { AuthCard } from "./auth-card";
 
 type FormData = z.infer<typeof resetPasswordSchema>;
 
-export function ResetPasswordForm() {
+export const ResetPasswordForm = () => {
   const searchParams = useSearchParams();
   const token = searchParams.get("token");
 
@@ -40,7 +42,7 @@ export function ResetPasswordForm() {
         <p className="text-muted-foreground text-xs">
           This password reset link is invalid or has expired. Please{" "}
           <Link
-            className="text-foreground underline underline-offset-4 hover:text-primary"
+            className="text-foreground hover:text-primary underline underline-offset-4"
             href="/forgot-password"
           >
             request a new one
@@ -82,4 +84,4 @@ export function ResetPasswordForm() {
       </Form>
     </AuthCard>
   );
-}
+};

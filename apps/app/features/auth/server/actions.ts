@@ -1,14 +1,13 @@
 "use server";
 
 import { api } from "@repo/backend/convex/_generated/api";
-import {
-  type ClientProof,
-  createClientProof,
-} from "@repo/backend/convex/auth/proofs";
+import { createClientProof } from "@repo/backend/convex/auth/proofs";
+import type { ClientProof } from "@repo/backend/convex/auth/proofs";
 import { getErrorMessage, tryCatch } from "@repo/shared";
 import { getSignInUrl, saveSession } from "@workos-inc/authkit-nextjs";
 import { ConvexHttpClient } from "convex/browser";
 import { headers } from "next/headers";
+
 import { getReturnPath } from "../return-path";
 
 const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL;
@@ -21,9 +20,9 @@ const client = new ConvexHttpClient(convexUrl);
 
 const GOOGLE_OAUTH_PROVIDER = "GoogleOAuth";
 
-export async function getGoogleOAuthAuthorizationUrl(
+export const getGoogleOAuthAuthorizationUrl = async (
   returnTo: string
-): Promise<string> {
+): Promise<string> => {
   const authorizationUrl = new URL(
     await getSignInUrl({ state: getReturnPath(returnTo) })
   );
@@ -35,13 +34,13 @@ export async function getGoogleOAuthAuthorizationUrl(
   authorizationUrl.searchParams.delete("screen_hint");
 
   return authorizationUrl.toString();
-}
+};
 
 /**
  * Sync user to Convex DB after WorkOS authentication
  * Returns true if new user was created, false if already exists
  */
-export async function syncUserToDb(accessToken: string): Promise<boolean> {
+export const syncUserToDb = async (accessToken: string): Promise<boolean> => {
   const authenticatedClient = new ConvexHttpClient(client.url);
   authenticatedClient.setAuth(accessToken);
   const exists = await authenticatedClient.query(
@@ -58,28 +57,28 @@ export async function syncUserToDb(accessToken: string): Promise<boolean> {
     {}
   );
   return created;
-}
+};
 
 /**
  * Calls an anonymous Convex auth action with the signed address of the visitor.
  * Returns errors, because React replaces the message of a thrown Server Action
  * error in production
  */
-async function callWithClientProof<T>(
+const callWithClientProof = async <T>(
   run: (clientProof: ClientProof) => Promise<T>
-) {
+) => {
   const headersList = await headers();
   const { data, error } = await tryCatch(
     createClientProof(headersList.get("x-forwarded-for")).then(run)
   );
 
   return error ? { error: getErrorMessage(error) } : data;
-}
+};
 
-async function signInWithPassword(
+const signInWithPassword = async (
   data: { email: string; password: string },
   clientProof: ClientProof
-) {
+) => {
   const headersList = await headers();
   const host = headersList.get("host") || "localhost:3001";
   const protocol = host.includes("localhost") ? "http" : "https";
@@ -119,38 +118,37 @@ async function signInWithPassword(
   );
 
   return { success: true };
-}
+};
 
 /**
  * Sign in with email/password and save session
  */
-export async function signIn(data: { email: string; password: string }) {
-  return await callWithClientProof((clientProof) =>
+export const signIn = async (data: { email: string; password: string }) =>
+  await callWithClientProof((clientProof) =>
     signInWithPassword(data, clientProof)
   );
-}
 
-export async function checkEmail(email: string) {
-  return await callWithClientProof((clientProof) =>
+export const checkEmail = async (email: string) =>
+  await callWithClientProof((clientProof) =>
     client.action(api.auth.actions.checkEmailExists, { clientProof, email })
   );
-}
 
-export async function createAccount(data: { email: string; password: string }) {
-  return await callWithClientProof((clientProof) =>
+export const createAccount = async (data: {
+  email: string;
+  password: string;
+}) =>
+  await callWithClientProof((clientProof) =>
     client.action(api.auth.actions.createUserAccount, {
       clientProof,
       email: data.email,
       password: data.password,
     })
   );
-}
 
-export async function requestPasswordReset(email: string) {
-  return await callWithClientProof((clientProof) =>
+export const requestPasswordReset = async (email: string) =>
+  await callWithClientProof((clientProof) =>
     client.action(api.auth.actions.requestPasswordReset, {
       clientProof,
       email,
     })
   );
-}

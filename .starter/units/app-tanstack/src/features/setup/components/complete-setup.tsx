@@ -2,6 +2,7 @@ import { userSchema } from "@repo/backend/convex/users/validation";
 import { getErrorMessage, tryCatch } from "@repo/shared/utils";
 import { Form, FormSubmit, useAppForm } from "@repo/ui/components";
 import { z } from "zod";
+
 import { useCompleteSetup } from "@/features/setup/hooks";
 import { useCurrentUser } from "@/features/user/hooks";
 
@@ -9,7 +10,7 @@ const nameFormSchema = z.object({
   name: userSchema.shape.name,
 });
 
-export function CompleteSetup() {
+export const CompleteSetup = () => {
   const { user } = useCurrentUser();
   const { completeSetup } = useCompleteSetup();
 
@@ -46,4 +47,4 @@ export function CompleteSetup() {
       />
     </Form>
   );
-}
+};

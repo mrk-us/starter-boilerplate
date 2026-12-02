@@ -11,7 +11,7 @@ interface ResetPasswordData {
   token: string;
 }
 
-export function useResetPassword() {
+export const useResetPassword = () => {
   const router = useRouter();
 
   const resetPasswordWithToken = useConvexAction(
@@ -34,4 +34,4 @@ export function useResetPassword() {
     isPending,
     resetPassword: mutateAsync,
   };
-}
+};

@@ -24,7 +24,7 @@ import type * as emails_index from "../emails/index.js";
 import type * as errors_constants from "../errors/constants.js";
 import type * as health from "../health.js";
 import type * as http from "../http.js";
-import type * as rateLimiter from "../rateLimiter.js";
+import type * as ratelimiter from "../ratelimiter.js";
 import type * as users_actions from "../users/actions.js";
 import type * as users_constants from "../users/constants.js";
 import type * as users_mutations from "../users/mutations.js";
@@ -54,7 +54,7 @@ declare const fullApi: ApiFromModules<{
   "errors/constants": typeof errors_constants;
   health: typeof health;
   http: typeof http;
-  rateLimiter: typeof rateLimiter;
+  ratelimiter: typeof ratelimiter;
   "users/actions": typeof users_actions;
   "users/constants": typeof users_constants;
   "users/mutations": typeof users_mutations;

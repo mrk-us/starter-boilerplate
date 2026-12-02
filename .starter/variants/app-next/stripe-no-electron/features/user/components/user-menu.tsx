@@ -8,9 +8,10 @@ import {
 import { Button } from "@repo/ui/components/button";
 import { useAuth } from "@workos-inc/authkit-nextjs/components";
 import Link from "next/link";
+
 import { useCurrentUser } from "@/features/user/hooks";
 
-export function UserMenu() {
+export const UserMenu = () => {
   const { signOut } = useAuth();
   const { user } = useCurrentUser();
 
@@ -41,4 +42,4 @@ export function UserMenu() {
       </div>
     </div>
   );
-}
+};

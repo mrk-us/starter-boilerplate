@@ -1,12 +1,12 @@
 import { afterAll, afterEach, describe, expect, spyOn, test } from "bun:test";
+
 import { convexTest } from "convex-test";
+
 import { getAuthenticatedUser } from "../packages/backend/convex/auth/helpers";
 import schema from "../packages/backend/convex/schema";
 import { parseAppError } from "../packages/shared/src/utils/parse-errors";
 
-const consoleError = spyOn(console, "error").mockImplementation(
-  () => undefined
-);
+const consoleError = spyOn(console, "error").mockImplementation(() => {});
 
 afterEach(() => {
   consoleError.mockClear();

@@ -1,18 +1,15 @@
 import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
+
 import { SectionSpinner } from "@/features/shared/components/section-spinner";
 import { useCurrentUser } from "@/features/user/hooks";
-
-export const Route = createFileRoute("/_authenticated/_setup-complete")({
-  component: SetupCompleteLayout,
-});
 
 /**
  * A WorkOS session carries no application metadata, so whether onboarding is
  * finished is only knowable from Convex. That puts this gate on the client,
  * after the user document has loaded, rather than in `beforeLoad`.
  */
-function SetupCompleteLayout() {
+const SetupCompleteLayout = () => {
   const { isAuthenticated, isLoading, user } = useCurrentUser();
   const navigate = useNavigate();
   // A failed auth bootstrap resolves to "not authenticated" rather than
@@ -30,4 +27,8 @@ function SetupCompleteLayout() {
   }
 
   return <Outlet />;
-}
+};
+
+export const Route = createFileRoute("/_authenticated/_setup-complete")({
+  component: SetupCompleteLayout,
+});

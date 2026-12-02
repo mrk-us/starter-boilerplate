@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 const LOAD_TIMEOUT_MS = 15_000;
 
-export function SectionSpinner() {
+export const SectionSpinner = () => {
   const [isTimedOut, setIsTimedOut] = useState(false);
 
   useEffect(() => {
@@ -26,4 +26,4 @@ export function SectionSpinner() {
       ) : null}
     </div>
   );
-}
+};

@@ -1,8 +1,10 @@
 import { APP_DESCRIPTION, APP_NAME } from "@repo/config";
-import type { Metadata } from "next";
-import localFont from "next/font/local";
-import "@repo/ui/globals.css";
 import { cn } from "@repo/ui/lib/utils";
+import type { Metadata } from "next";
+
+import "@repo/ui/globals.css";
+import localFont from "next/font/local";
+
 import { ThemeProvider } from "@/features/shared/providers/theme";
 
 const inter = localFont({

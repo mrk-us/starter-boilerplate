@@ -3,12 +3,14 @@ import { getErrorMessage } from "@repo/shared/utils";
 import { FieldGroup, Form, FormSubmit, useAppForm } from "@repo/ui/components";
 import { Link } from "@tanstack/react-router";
 import type { z } from "zod";
-import { AuthCard } from "@/features/auth/components";
+
 import { useForgotPassword } from "@/features/auth/hooks";
+
+import { AuthCard } from "./auth-card";
 
 type FormData = z.infer<typeof forgotPasswordSchema>;
 
-export function ForgotPasswordForm() {
+export const ForgotPasswordForm = () => {
   const { forgotPassword, isSuccess } = useForgotPassword();
 
   const form = useAppForm({
@@ -31,10 +33,10 @@ export function ForgotPasswordForm() {
     <AuthCard
       description="Enter your email address and we'll send you a link to reset your password"
       footer={
-        <p className="w-full text-center text-muted-foreground text-xs">
+        <p className="text-muted-foreground w-full text-center text-xs">
           Remember your password?{" "}
           <Link
-            className="text-foreground underline underline-offset-4 hover:text-primary"
+            className="text-foreground hover:text-primary underline underline-offset-4"
             to="/sign-in"
           >
             Sign in
@@ -46,8 +48,8 @@ export function ForgotPasswordForm() {
       <Form form={form}>
         <FieldGroup>
           {isSuccess && (
-            <div className="relative flex flex-row gap-3 rounded-lg bg-positive/7.5 py-2 pr-3 pl-2 font-medium text-positive text-xs">
-              <div className="w-1 shrink-0 self-stretch rounded-full bg-positive" />
+            <div className="bg-positive/7.5 text-positive relative flex flex-row gap-3 rounded-lg py-2 pr-3 pl-2 text-xs font-medium">
+              <div className="bg-positive w-1 shrink-0 self-stretch rounded-full" />
               Check your email for a password reset link.
             </div>
           )}
@@ -76,4 +78,4 @@ export function ForgotPasswordForm() {
       </Form>
     </AuthCard>
   );
-}
+};

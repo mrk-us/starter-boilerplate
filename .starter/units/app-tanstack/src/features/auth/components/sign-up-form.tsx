@@ -9,12 +9,15 @@ import {
 } from "@repo/ui/components";
 import { Link } from "@tanstack/react-router";
 import type { z } from "zod";
-import { AuthCard, OAuthButtons } from "@/features/auth/components";
+
 import { useSignUp } from "@/features/auth/hooks";
+
+import { AuthCard } from "./auth-card";
+import { OAuthButtons } from "./oauth-buttons";
 
 type FormData = z.infer<typeof signUpSchema>;
 
-export function SignUpForm() {
+export const SignUpForm = () => {
   const { signUp } = useSignUp();
 
   const form = useAppForm({
@@ -37,7 +40,7 @@ export function SignUpForm() {
   return (
     <AuthCard
       footer={
-        <p className="w-full text-center text-muted-foreground text-xs">
+        <p className="text-muted-foreground w-full text-center text-xs">
           Already have an account?{" "}
           <Link
             className="text-foreground hover:underline hover:underline-offset-2"
@@ -93,4 +96,4 @@ export function SignUpForm() {
       <OAuthButtons />
     </AuthCard>
   );
-}
+};

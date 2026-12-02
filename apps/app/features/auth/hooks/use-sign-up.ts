@@ -3,6 +3,7 @@
 import { getErrorMessage } from "@repo/shared";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
+
 import { createAccount } from "@/features/auth/server";
 
 interface SignUpData {
@@ -10,7 +11,7 @@ interface SignUpData {
   password: string;
 }
 
-export function useSignUp() {
+export const useSignUp = () => {
   const router = useRouter();
 
   const { mutateAsync, isPending, error } = useMutation({
@@ -33,4 +34,4 @@ export function useSignUp() {
     isPending,
     signUp: mutateAsync,
   };
-}
+};

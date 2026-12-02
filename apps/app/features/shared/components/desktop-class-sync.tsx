@@ -9,7 +9,7 @@ import { useEffect } from "react";
  * only handles later changes. The overlay's geometry reaches components through
  * the `--titlebar-*` CSS variables rather than from here.
  */
-export function DesktopClassSync() {
+export const DesktopClassSync = () => {
   useEffect(() => {
     const overlay = navigator.windowControlsOverlay;
 
@@ -28,4 +28,4 @@ export function DesktopClassSync() {
   }, []);
 
   return null;
-}
+};

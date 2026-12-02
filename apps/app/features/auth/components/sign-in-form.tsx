@@ -19,8 +19,11 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import type { z } from "zod";
-import { AuthCard, OAuthButtons } from "@/features/auth/components";
+
 import { useCheckEmail, useSignIn } from "@/features/auth/hooks";
+
+import { AuthCard } from "./auth-card";
+import { OAuthButtons } from "./oauth-buttons";
 
 // A Map, because the key comes from the URL and "__proto__" must not match
 const SIGN_IN_NOTICES = new Map([
@@ -30,11 +33,11 @@ const SIGN_IN_NOTICES = new Map([
 
 type Step = "email" | "password";
 
-function EmailStep({
+const EmailStep = ({
   onSuccess,
 }: {
   onSuccess: (email: string, hint?: string) => void;
-}) {
+}) => {
   const { checkEmail } = useCheckEmail();
 
   type EmailFormData = z.infer<typeof checkEmailSchema>;
@@ -86,9 +89,9 @@ function EmailStep({
       />
     </Form>
   );
-}
+};
 
-function PasswordStep({
+const PasswordStep = ({
   email,
   hint,
   onReset,
@@ -96,7 +99,7 @@ function PasswordStep({
   email: string;
   hint?: string;
   onReset: () => void;
-}) {
+}) => {
   const { signIn } = useSignIn();
 
   type PasswordFormData = z.infer<typeof signInSchema>;
@@ -137,19 +140,19 @@ function PasswordStep({
             type="button"
             variant="ghost"
           >
-            <IconX className="size-3 stroke-3 stroke-muted-foreground transition-colors group-hover:stroke-primary" />
+            <IconX className="stroke-muted-foreground group-hover:stroke-primary size-3 stroke-3 transition-colors" />
           </Button>
         </div>
 
         {hint && (
-          <p className="text-muted-foreground text-xs" role="status">
+          <output className="text-muted-foreground block text-xs">
             {hint}
-          </p>
+          </output>
         )}
 
         <form.AppField name="password">
           {(field) => (
-            <div className="justify-baseline relative flex flex-col items-end gap-1">
+            <div className="relative flex flex-col items-end justify-baseline gap-1">
               <field.Input
                 autoCapitalize="off"
                 autoComplete="current-password"
@@ -179,9 +182,9 @@ function PasswordStep({
       />
     </Form>
   );
-}
+};
 
-export function SignInForm() {
+export const SignInForm = () => {
   const searchParams = useSearchParams();
   const notice = SIGN_IN_NOTICES.get(searchParams.get("notice") ?? "");
   const [step, setStep] = useState<Step>("email");
@@ -202,8 +205,8 @@ export function SignInForm() {
   return (
     <AuthCard
       footer={
-        <p className="w-full text-center text-muted-foreground text-xs">
-          Don't have an account?{" "}
+        <p className="text-muted-foreground w-full text-center text-xs">
+          Don&apos;t have an account?{" "}
           <Link
             className="text-foreground hover:underline hover:underline-offset-2"
             href="/sign-up"
@@ -215,9 +218,9 @@ export function SignInForm() {
       title="Sign in"
     >
       {notice && (
-        <p className="text-center text-muted-foreground text-xs" role="status">
+        <output className="text-muted-foreground block text-center text-xs">
           {notice}
-        </p>
+        </output>
       )}
 
       {step === "email" && <EmailStep onSuccess={handleEmailSuccess} />}
@@ -237,4 +240,4 @@ export function SignInForm() {
       />
     </AuthCard>
   );
-}
+};

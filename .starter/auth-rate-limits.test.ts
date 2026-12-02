@@ -8,13 +8,15 @@ import {
   spyOn,
   test,
 } from "bun:test";
+
 import { convexTest } from "convex-test";
+
 import { api } from "../packages/backend/convex/_generated/api";
 import {
   createClientProof,
   createVerifyToken,
 } from "../packages/backend/convex/auth/proofs";
-import { rateLimiter } from "../packages/backend/convex/rateLimiter";
+import { rateLimiter } from "../packages/backend/convex/ratelimiter";
 import schema from "../packages/backend/convex/schema";
 
 const modules = {
@@ -50,13 +52,12 @@ const workos = {
 const limitCalls: { key?: string; name: string }[] = [];
 let exhausted: string[] = [];
 
-function rateLimitResult(name: string) {
-  return Promise.resolve(
+const rateLimitResult = (name: string) =>
+  Promise.resolve(
     exhausted.includes(name)
       ? { ok: false as const, retryAfter: 60_000 }
       : { ok: true as const, retryAfter: undefined }
   );
-}
 
 beforeAll(async () => {
   Object.assign(process.env, testEnvironment);
@@ -97,16 +98,14 @@ afterAll(() => {
   mock.restore();
   for (const [key, value] of Object.entries(previousEnvironment)) {
     if (value === undefined) {
-      delete process.env[key];
+      Reflect.deleteProperty(process.env, key);
     } else {
       process.env[key] = value;
     }
   }
 });
 
-function limitNames() {
-  return limitCalls.map(({ name }) => name);
-}
+const limitNames = () => limitCalls.map(({ name }) => name);
 
 describe("createClientProof", () => {
   test("uses the entry from the nearest proxy, not one the client wrote", async () => {

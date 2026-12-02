@@ -1,6 +1,7 @@
 import { getErrorMessage } from "@repo/shared";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
+
 import { getSignInDestination } from "@/features/auth/return-path";
 import { signIn as signInAction } from "@/features/auth/server/session";
 
@@ -9,7 +10,7 @@ interface SignInData {
   password: string;
 }
 
-export function useSignIn() {
+export const useSignIn = () => {
   const navigate = useNavigate();
   const { redirect } = useSearch({ from: "/_auth/sign-in" });
 
@@ -39,4 +40,4 @@ export function useSignIn() {
     isPending,
     signIn: mutateAsync,
   };
-}
+};

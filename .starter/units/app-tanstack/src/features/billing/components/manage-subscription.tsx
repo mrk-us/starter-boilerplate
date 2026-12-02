@@ -1,7 +1,8 @@
 import { useSubscription } from "@/features/billing/hooks";
+
 import { CustomerPortalButton } from "./customer-portal-button";
 
-export function ManageSubscription() {
+export const ManageSubscription = () => {
   const { status, isLoading } = useSubscription();
 
   if (isLoading || !status) {
@@ -9,4 +10,4 @@ export function ManageSubscription() {
   }
 
   return <CustomerPortalButton>Manage Subscription</CustomerPortalButton>;
-}
+};

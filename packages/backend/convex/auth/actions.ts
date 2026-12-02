@@ -2,21 +2,22 @@ import type { RateLimitReturns } from "@convex-dev/rate-limiter";
 import { tryCatch } from "@repo/shared";
 import { ConvexError, v } from "convex/values";
 import { isDisposableEmail } from "disposable-email-domains-js";
+
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { ActionCtx } from "../_generated/server";
 import { action, internalAction } from "../_generated/server";
 import { ERROR_CODE, ERROR_MESSAGE } from "../errors/constants";
-import { rateLimiter } from "../rateLimiter";
+import { rateLimiter } from "../ratelimiter";
 import { AUTH_ERROR_CODE } from "./constants";
 import { requireAuthId } from "./helpers";
 import { authKit } from "./index";
 import {
-  type ClientProof,
   createVerifyToken,
   isClientProofValid,
   isVerifyTokenValid,
 } from "./proofs";
+import type { ClientProof } from "./proofs";
 import type { AuthenticateResult, CheckEmailResult } from "./types";
 import { checkEmailSchema } from "./validation";
 
@@ -31,11 +32,11 @@ type ClientLimit =
 /**
  * Reject calls that skip the app server, then spend one token of this client.
  */
-async function limitClient(
+const limitClient = async (
   ctx: ActionCtx,
   name: ClientLimit,
   clientProof: ClientProof
-): Promise<RateLimitReturns> {
+): Promise<RateLimitReturns> => {
   if (!(await isClientProofValid(clientProof))) {
     console.error(
       "Rejected an auth call with no valid proof. The app server and Convex must use the same WORKOS_API_KEY."
@@ -53,13 +54,13 @@ async function limitClient(
   }
 
   return await rateLimiter.limit(ctx, name, { key: clientProof.proof });
-}
+};
 
 /**
  * The per-client limit stops one client. The per-email ceiling stops many
  * clients, and is high enough that one client cannot lock an email.
  */
-async function limitClientAndEmail(
+const limitClientAndEmail = async (
   ctx: ActionCtx,
   limits: {
     client: ClientLimit;
@@ -67,20 +68,22 @@ async function limitClientAndEmail(
   },
   clientProof: ClientProof,
   email: string
-) {
+) => {
   const byClient = await limitClient(ctx, limits.client, clientProof);
 
   return byClient.ok
     ? await rateLimiter.limit(ctx, limits.email, { key: email })
     : byClient;
-}
+};
 
 /**
  * AuthKit action handler (required by WorkOS AuthKit component)
  */
 export const { authKitAction } = authKit.actions({
-  authentication: async (_ctx, _action, response) => response.allow(),
-  userRegistration: async (_ctx, _action, response) => response.allow(),
+  authentication: (_ctx, _action, response) =>
+    Promise.resolve(response.allow()),
+  userRegistration: (_ctx, _action, response) =>
+    Promise.resolve(response.allow()),
 });
 
 /**
@@ -296,7 +299,7 @@ export const checkEmailExists = action({
 /**
  * Send verification email (shared logic)
  */
-async function sendVerificationEmail(ctx: ActionCtx, authId: string) {
+const sendVerificationEmail = async (ctx: ActionCtx, authId: string) => {
   const authUser = await authKit.getAuthUser(ctx);
 
   // Prevent sending verification emails for other users
@@ -346,7 +349,7 @@ async function sendVerificationEmail(ctx: ActionCtx, authId: string) {
       message: sendVerificationEmailError.message,
     });
   }
-}
+};
 
 /**
  * Resend verification email
@@ -475,12 +478,11 @@ export const authenticateWithPassword = action({
   },
 });
 
-function passwordResetFailed() {
-  return new ConvexError({
+const passwordResetFailed = () =>
+  new ConvexError({
     code: AUTH_ERROR_CODE.SEND_PASSWORD_RESET_FAILED,
     message: "We couldn't send the reset email. Please try again.",
   });
-}
 
 /**
  * Request password reset email

@@ -1,5 +1,6 @@
 import { authkit, handleAuthkitHeaders } from "@workos-inc/authkit-nextjs";
 import type { NextRequest } from "next/server";
+
 import { getReturnPath } from "./features/auth/return-path";
 import { isPublicPath, isSetupPath } from "./lib/routes";
 
@@ -39,7 +40,7 @@ export default async function proxy(request: NextRequest) {
     });
   }
 
-  // TODO: Get setupComplete from db or workos
+  // The session carries no setup state, so setup completion is not checked here.
   // Allow access to setup route for authenticated users
   if (isSetup) {
     return handleAuthkitHeaders(request, headers);

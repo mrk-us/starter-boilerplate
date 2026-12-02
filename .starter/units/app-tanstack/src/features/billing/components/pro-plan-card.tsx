@@ -11,6 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@repo/ui/components";
+
 import { CheckoutButton } from "./checkout-button";
 
 interface ProPlanCardProps {
@@ -18,18 +19,17 @@ interface ProPlanCardProps {
   isCurrentPlan: boolean;
 }
 
-function formatPrice(cents: number): string {
-  return new Intl.NumberFormat("en-US", {
+const formatPrice = (cents: number): string =>
+  new Intl.NumberFormat("en-US", {
     currency: "USD",
     minimumFractionDigits: 0,
     style: "currency",
   }).format(cents / 100);
-}
 
-export function ProPlanCard({
+export const ProPlanCard = ({
   isCurrentPlan,
   billingInterval,
-}: ProPlanCardProps) {
+}: ProPlanCardProps) => {
   const isYearly = billingInterval === "year";
   const price = isYearly
     ? SUBSCRIPTION_PRICING.PRO_YEARLY
@@ -50,10 +50,10 @@ export function ProPlanCard({
         </div>
         <CardDescription>
           <div className="flex items-center">
-            <span className="font-bold text-2xl text-foreground">
+            <span className="text-foreground text-2xl font-bold">
               {formatPrice(monthlyEquivalent)}
             </span>
-            <span className="ml-1 text-muted-foreground">/ mo</span>
+            <span className="text-muted-foreground ml-1">/ mo</span>
           </div>
 
           {isYearly ? (
@@ -85,4 +85,4 @@ export function ProPlanCard({
       </CardFooter>
     </Card>
   );
-}
+};

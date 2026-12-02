@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import { convexTest } from "convex-test";
+
 import { internal } from "../packages/backend/convex/_generated/api";
 import { getSubscriptionStatusForUser } from "../packages/backend/convex/billing/helpers";
 import schema from "../packages/backend/convex/schema";
@@ -11,9 +13,8 @@ const modules = {
     import("../packages/backend/convex/billing/mutations"),
 };
 
-function scheduledEmails(t: ReturnType<typeof convexTest>) {
-  return t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect());
-}
+const scheduledEmails = (t: ReturnType<typeof convexTest>) =>
+  t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect());
 
 describe("welcome to Pro email", () => {
   test("is scheduled once for each subscription", async () => {
@@ -64,23 +65,23 @@ describe("welcome to Pro email", () => {
   });
 });
 
-describe("subscription status", () => {
-  const statusFor = (...statuses: string[]) =>
-    getSubscriptionStatusForUser(
-      {
-        runQuery: () =>
-          Promise.resolve(
-            statuses.map((status) => ({
-              cancelAtPeriodEnd: false,
-              currentPeriodEnd: 2_000_000_000,
-              priceId: "price_test",
-              status,
-            }))
-          ),
-      } as never,
-      "user_test"
-    );
+const statusFor = (...statuses: string[]) =>
+  getSubscriptionStatusForUser(
+    {
+      runQuery: () =>
+        Promise.resolve(
+          statuses.map((status) => ({
+            cancelAtPeriodEnd: false,
+            currentPeriodEnd: 2_000_000_000,
+            priceId: "price_test",
+            status,
+          }))
+        ),
+    } as never,
+    "user_test"
+  );
 
+describe("subscription status", () => {
   test("a failed payment gives no Pro access but keeps the status", async () => {
     const statuses = ["past_due", "unpaid", "paused"];
     const results = await Promise.all(statuses.map((s) => statusFor(s)));

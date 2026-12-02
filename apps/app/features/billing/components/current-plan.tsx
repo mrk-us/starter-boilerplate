@@ -9,9 +9,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@repo/ui/components";
+
 import { useSubscription } from "@/features/billing/hooks";
 
-function formatDate(dateString: string | null): string {
+const formatDate = (dateString: string | null): string => {
   if (!dateString) {
     return "";
   }
@@ -20,9 +21,9 @@ function formatDate(dateString: string | null): string {
     month: "long",
     year: "numeric",
   });
-}
+};
 
-export function CurrentPlan() {
+export const CurrentPlan = () => {
   const { currentPeriodEnd, cancelAtPeriodEnd, status, plan, isLoading } =
     useSubscription();
 
@@ -84,7 +85,7 @@ export function CurrentPlan() {
               )}
 
               {cancelAtPeriodEnd && (
-                <p className="mt-2 text-amber-500 text-xs">
+                <p className="mt-2 text-xs text-amber-500">
                   Your subscription will end on {formatDate(currentPeriodEnd)}.
                   You can resubscribe anytime.
                 </p>
@@ -95,4 +96,4 @@ export function CurrentPlan() {
       </CardContent>
     </Card>
   );
-}
+};

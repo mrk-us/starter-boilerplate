@@ -1,14 +1,14 @@
 import { UNKNOWN_ERROR } from "../errors";
 import type { AppError } from "../errors/types";
 
-const CONVEX_ERROR_PATTERN = /ConvexError: ({.*})/;
+const CONVEX_ERROR_PATTERN = /ConvexError: (?<json>\{.*\})/u;
 // Convex adds this to server failures that are not a ConvexError
-const CONVEX_SERVER_FAILURE_PATTERN = /\[Request ID: [^\]]*\]/;
+const CONVEX_SERVER_FAILURE_PATTERN = /\[Request ID: [^\]]*\]/u;
 
 /** Structured API error response: a top-level message and/or an errors[] array */
 interface ApiErrorShape {
   code?: string;
-  errors?: Array<{ code: string; message: string }>;
+  errors?: { code: string; message: string }[];
   message?: string;
 }
 
@@ -19,30 +19,30 @@ interface DataErrorShape {
   };
 }
 
-function isDataError(error: unknown): error is DataErrorShape {
+const isDataError = (error: unknown): error is DataErrorShape => {
   if (!(error && typeof error === "object" && "data" in error)) {
     return false;
   }
   const { data } = error;
   return Boolean(data && typeof data === "object");
-}
+};
 
 /** Check if error looks like a structured API error */
-function isApiError(error: unknown): error is ApiErrorShape {
+const isApiError = (error: unknown): error is ApiErrorShape => {
   if (!error || typeof error !== "object") {
     return false;
   }
   const err = error as ApiErrorShape;
   return Array.isArray(err.errors) || typeof err.message === "string";
-}
+};
 
-function parseRelayedConvexError(message: string): AppError | undefined {
-  const match = message.match(CONVEX_ERROR_PATTERN);
-  if (!match?.[1]) {
+const parseRelayedConvexError = (message: string): AppError | undefined => {
+  const json = message.match(CONVEX_ERROR_PATTERN)?.groups?.json;
+  if (!json) {
     return undefined;
   }
   try {
-    const parsed = JSON.parse(match[1]) as {
+    const parsed = JSON.parse(json) as {
       code?: string;
       message?: string;
     };
@@ -53,13 +53,13 @@ function parseRelayedConvexError(message: string): AppError | undefined {
   } catch {
     return undefined;
   }
-}
+};
 
 /**
  * Parse any error into a typed AppError
  * Handles: ConvexError, Convex server failures, structured API errors, HTTP client errors, standard Error, unknown
  */
-export function parseAppError(error: unknown): AppError {
+export const parseAppError = (error: unknown): AppError => {
   // 1. Structured errors that expose their payload through `.data`.
   if (isDataError(error)) {
     return {
@@ -112,18 +112,16 @@ export function parseAppError(error: unknown): AppError {
 
   // 6. Unknown error
   return UNKNOWN_ERROR;
-}
+};
 
 /**
  * Convenience: extract just the message (for simple display)
  */
-export function getErrorMessage(error: unknown): string {
-  return parseAppError(error).message;
-}
+export const getErrorMessage = (error: unknown): string =>
+  parseAppError(error).message;
 
 /**
  * Convenience: extract just the error code (for error type checking)
  */
-export function getErrorCode(error: unknown): string {
-  return parseAppError(error).code;
-}
+export const getErrorCode = (error: unknown): string =>
+  parseAppError(error).code;

@@ -11,8 +11,9 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
-import { Glob, JSONC, spawn } from "bun";
+import nodePath from "node:path";
+
+import { Glob, spawn } from "bun";
 
 export type Framework = "next" | "tanstack";
 
@@ -32,10 +33,10 @@ export interface ResolvedSelection extends Selection {
 }
 
 export interface MaterializeOptions {
-  biomeBin?: string;
-  biomeConfig?: string;
   destination?: string;
   initializeGit?: boolean;
+  oxfmtBin?: string;
+  oxfmtConfig?: string;
   selection: Selection;
 }
 
@@ -94,11 +95,11 @@ interface Manifest {
       apiVersion: string;
       currency: string;
       events: string[];
-      prices: Array<{
+      prices: {
         interval: "month" | "year";
         lookupKey: string;
         unitAmount: number;
-      }>;
+      }[];
       webhookPath: string;
     };
     workos: {
@@ -118,18 +119,11 @@ interface Manifest {
 interface PackageJson {
   dependencies?: Record<string, string>;
   devDependencies?: Record<string, string>;
+  engines?: { node?: string };
   name?: string;
+  packageManager?: string;
   scripts?: Record<string, string>;
   workspaces?: string[];
-  [key: string]: unknown;
-}
-
-interface BiomeConfig {
-  files?: { includes?: string[] };
-  overrides?: Array<{
-    includes?: string[];
-    [key: string]: unknown;
-  }>;
   [key: string]: unknown;
 }
 
@@ -138,15 +132,18 @@ interface TurboConfig {
   [key: string]: unknown;
 }
 
-const REPOSITORY_ROOT = resolve(import.meta.dir, "..");
-const MANIFEST_PATH = join(import.meta.dir, "manifest.json");
+const REPOSITORY_ROOT = nodePath.resolve(import.meta.dir, "..");
+const MANIFEST_PATH = nodePath.join(import.meta.dir, "manifest.json");
 const TANSTACK_SOURCE_PREFIX = ".starter/units/app-tanstack/";
 const APP_OUTPUT_PREFIX = "apps/app/";
 const PACKAGE_SECTIONS = ["dependencies", "devDependencies"] as const;
-const REPOSITORY_SECTION_PATTERN =
-  /## Repository\n[\s\S]*?\n## Core principles/;
+// Both blocks are copied verbatim from the starter's AGENTS.md, which is where
+// `convex ai-files` and `ultracite init` write them.
+const CONVEX_BLOCK_PATTERN =
+  /<!-- convex-ai-start -->[\s\S]*?<!-- convex-ai-end -->/u;
+const ULTRACITE_BLOCK_PATTERN = /^# Ultracite Code Standards$[\s\S]*/mu;
 
-const manifest = JSON.parse(await readFile(MANIFEST_PATH, "utf8")) as Manifest;
+const manifest = JSON.parse(await readFile(MANIFEST_PATH, "utf-8")) as Manifest;
 
 const commandOutput = async (
   command: string[],
@@ -197,7 +194,7 @@ const prepareDestination = async (destination: string): Promise<void> => {
 
 const copyPath = async (source: string, destination: string): Promise<void> => {
   const sourceStats = await lstat(source);
-  await mkdir(dirname(destination), { recursive: true });
+  await mkdir(nodePath.dirname(destination), { recursive: true });
 
   if (sourceStats.isSymbolicLink()) {
     await symlink(await readlink(source), destination);
@@ -209,12 +206,12 @@ const copyPath = async (source: string, destination: string): Promise<void> => {
 };
 
 const writeText = async (path: string, contents: string): Promise<void> => {
-  await mkdir(dirname(path), { recursive: true });
-  await writeFile(path, contents, "utf8");
+  await mkdir(nodePath.dirname(path), { recursive: true });
+  await writeFile(path, contents, "utf-8");
 };
 
 const readJson = async <Value>(path: string): Promise<Value> =>
-  JSON.parse(await readFile(path, "utf8")) as Value;
+  JSON.parse(await readFile(path, "utf-8")) as Value;
 
 const writeJson = async (path: string, value: unknown): Promise<void> => {
   await writeText(path, `${JSON.stringify(value, null, 2)}\n`);
@@ -406,7 +403,7 @@ export const sourceInventory = async (): Promise<string[]> => {
   const paths = output.split("\0").filter(Boolean);
   const existingPaths = await Promise.all(
     paths.map(async (path) =>
-      (await pathExists(join(REPOSITORY_ROOT, path))) ? path : null
+      (await pathExists(nodePath.join(REPOSITORY_ROOT, path))) ? path : null
     )
   );
   return existingPaths.filter((path): path is string => path !== null);
@@ -439,7 +436,6 @@ const dynamicPath = (path: string): boolean =>
   path === "AGENTS.md" ||
   path === "CLAUDE.md" ||
   path === "README.md" ||
-  path === "biome.jsonc" ||
   path === "bun.lock" ||
   path === "package.json" ||
   path === "turbo.json" ||
@@ -519,7 +515,7 @@ const filterPackageDependencies = (
     if (Object.keys(filteredDependencies).length > 0) {
       filteredPackage[section] = filteredDependencies;
     } else {
-      delete filteredPackage[section];
+      Reflect.deleteProperty(filteredPackage, section);
     }
   }
 
@@ -531,9 +527,13 @@ const sourcePackagePath = (
   selection: ResolvedSelection
 ): string => {
   if (workspace === "apps/app" && selection.framework === "tanstack") {
-    return join(REPOSITORY_ROOT, TANSTACK_SOURCE_PREFIX, "package.json");
+    return nodePath.join(
+      REPOSITORY_ROOT,
+      TANSTACK_SOURCE_PREFIX,
+      "package.json"
+    );
   }
-  return join(REPOSITORY_ROOT, workspace, "package.json");
+  return nodePath.join(REPOSITORY_ROOT, workspace, "package.json");
 };
 
 const writePackageManifests = async (
@@ -543,7 +543,7 @@ const writePackageManifests = async (
 ): Promise<void> => {
   const selectedUnits = new Set(selection.units);
   const rootPackage = filterPackageDependencies(
-    await readJson<PackageJson>(join(REPOSITORY_ROOT, "package.json")),
+    await readJson<PackageJson>(nodePath.join(REPOSITORY_ROOT, "package.json")),
     "root",
     selectedUnits
   );
@@ -559,7 +559,7 @@ const writePackageManifests = async (
     )
   );
   rootPackage.workspaces = workspaces;
-  await writeJson(join(destination, "package.json"), rootPackage);
+  await writeJson(nodePath.join(destination, "package.json"), rootPackage);
 
   await Promise.all(
     workspaces.map(async (workspace) => {
@@ -570,7 +570,7 @@ const writePackageManifests = async (
         selectedUnits
       );
       await writeJson(
-        join(destination, workspace, "package.json"),
+        nodePath.join(destination, workspace, "package.json"),
         packageJson
       );
     })
@@ -599,7 +599,7 @@ const writeEnvironmentExamples = async (
       ]);
     }
     await writeText(
-      join(destination, "apps/app/.env.local.example"),
+      nodePath.join(destination, "apps/app/.env.local.example"),
       envContents(appSections)
     );
   }
@@ -618,134 +618,209 @@ const writeEnvironmentExamples = async (
       backendSections.push(["Stripe", manifest.environment.backend.stripe]);
     }
     await writeText(
-      join(destination, "packages/backend/.env.example"),
+      nodePath.join(destination, "packages/backend/.env.example"),
       envContents(backendSections)
     );
   }
 };
 
+// create-app replaces this title with the project name in README.md and AGENTS.md.
+const PROJECT_TITLE = "Starter monorepo";
+
+const joinList = (items: string[], conjunction: "and" | "or"): string =>
+  items.length > 1
+    ? `${items.slice(0, -1).join(", ")} ${conjunction} ${items.at(-1)}`
+    : (items[0] ?? "");
+
 const workspaceDescription = (selection: ResolvedSelection): string => {
   const lines: string[] = [];
   if (selection.app) {
     lines.push(
-      `- \`apps/app\` - ${selection.framework === "next" ? "Next.js" : "TanStack Start"} product application.`
+      `- \`apps/app\` - ${selection.framework === "next" ? "Next.js" : "TanStack Start"} product app (port 3001).`
     );
   }
   if (selection.electron) {
     lines.push(
-      "- `apps/desktop` - Electron shell for the product application."
+      "- `apps/desktop` - Electron app that hosts `apps/app` and runs the main-process services it calls through the preload API."
     );
   }
   if (selection.marketing) {
-    lines.push("- `apps/web` - Next.js marketing site.");
+    lines.push("- `apps/web` - Next.js marketing site (port 3000).");
   }
   if (selection.database) {
-    lines.push("- `packages/backend` - Convex backend functions and schema.");
+    const backend = [
+      "Convex functions and schema",
+      ...(selection.auth ? ["WorkOS AuthKit", "Resend"] : []),
+      ...(selection.payments ? ["Stripe billing"] : []),
+    ];
+    lines.push(`- \`packages/backend\` - ${joinList(backend, "and")}.`);
   }
   if (selection.auth) {
-    lines.push("- `packages/email` - React Email authentication templates.");
+    lines.push(
+      "- `packages/email` - React Email templates (preview on port 3002)."
+    );
   }
   lines.push(
-    "- `packages/config` - Shared configuration.",
-    "- `packages/shared` - Shared utilities.",
-    "- `packages/typescript-config` - Shared TypeScript configuration.",
-    "- `packages/ui` - Shared UI components."
+    "- `packages/shared` - Utilities, error types and the desktop bridge contract shared across workspaces.",
+    "- `packages/ui` - Shared Base UI and Tailwind design-system primitives.",
+    "- `packages/config` and `packages/typescript-config` - Shared configuration."
   );
   return lines.join("\n");
+};
+
+const workspaceGuidance = (
+  selection: ResolvedSelection
+): [string, string][] => {
+  const guidance: [string, string][] = [];
+  if (selection.app && selection.framework) {
+    guidance.push(["apps/app", selection.framework]);
+  }
+  if (selection.electron) {
+    guidance.push(["apps/desktop", "electron"]);
+  }
+  if (selection.marketing) {
+    guidance.push(["apps/web", "next"]);
+  }
+  if (selection.database) {
+    guidance.push(["packages/backend", "convex"]);
+  }
+  if (selection.auth) {
+    guidance.push(["packages/email", "email"]);
+  }
+  return guidance;
+};
+
+const requiredMatch = (
+  source: string,
+  pattern: RegExp,
+  label: string
+): string => {
+  const match = pattern.exec(source);
+  if (!match) {
+    throw new Error(`The starter's AGENTS.md has no ${label}.`);
+  }
+  return match[0].trimEnd();
+};
+
+const projectConstraints = (
+  selection: ResolvedSelection,
+  minimumNodeMajor: number
+): string[] => {
+  const generatedFiles = [
+    ...(selection.database ? ["`packages/backend/convex/_generated/**`"] : []),
+    ...(selection.framework === "tanstack"
+      ? ["`apps/app/src/routeTree.gen.ts`"]
+      : []),
+  ];
+  const constraints: string[] = [];
+  if (generatedFiles.length > 0) {
+    constraints.push(
+      `Generated files are not edited by hand: ${joinList(generatedFiles, "and")}.`
+    );
+  }
+  if (selection.database) {
+    constraints.push(
+      "Convex module paths allow only letters, digits, `_` and `.`, so files under `packages/backend/convex` use single lowercase words rather than kebab-case. Convex rejects deploys otherwise."
+    );
+  }
+  // Only the auth backend has Node actions ("use node").
+  if (selection.auth && minimumNodeMajor > 24) {
+    constraints.push(
+      `A local Convex deployment runs Node actions with the \`node\` on \`PATH\`, which must be Node.js 22 or 24 even though the repo targets Node.js ${minimumNodeMajor} (\`nvm use 24\` before \`bun run dev\`).`
+    );
+  }
+  if (selection.auth) {
+    constraints.push(
+      "The app server signs visitor addresses with `WORKOS_API_KEY` and Convex verifies them, so both must use the same key."
+    );
+  }
+  return constraints;
+};
+
+const rootAgentInstructions = async (
+  selection: ResolvedSelection
+): Promise<string> => {
+  const starterInstructions = await readFile(
+    nodePath.join(REPOSITORY_ROOT, "AGENTS.md"),
+    "utf-8"
+  );
+  const rootPackage = await readJson<PackageJson>(
+    nodePath.join(REPOSITORY_ROOT, "package.json")
+  );
+  const bunVersion = rootPackage.packageManager?.replace(/^bun@/u, "");
+  const minimumNodeMajor = Number(
+    /\d+/u.exec(rootPackage.engines?.node ?? "")?.[0]
+  );
+  if (!(bunVersion && minimumNodeMajor)) {
+    throw new Error(
+      "The starter's package.json needs packageManager and engines.node."
+    );
+  }
+
+  const guidedWorkspaces = workspaceGuidance(selection).map(
+    ([workspace]) => `\`${workspace}\``
+  );
+  const commands = [
+    "- `bun run check` - Oxlint and Oxfmt through Ultracite. The Husky pre-commit hook runs `ultracite fix` on staged files and blocks the commit on errors it cannot fix.",
+    "- `bun run fix` - Apply lint fixes and formatting.",
+    "- `bun run typecheck` - Typecheck every workspace through Turborepo.",
+    selection.electron
+      ? "- `bun run dev` or `bun run dev:desktop` - Start the web or desktop development environment."
+      : "- `bun run dev` - Start the development environment.",
+  ];
+  const constraints = projectConstraints(selection, minimumNodeMajor);
+  const sections = [
+    `# ${PROJECT_TITLE}\n\nBun ${bunVersion} Turborepo. Read the workspace \`AGENTS.md\` in ${joinList(guidedWorkspaces, "or")} before editing there.`,
+    `## Workspaces\n\n${workspaceDescription(selection)}\n\nReuse \`packages/ui\` primitives in the apps and leave their internal styles alone unless asked.`,
+    `## Commands\n\n${commands.join("\n")}`,
+    ...(constraints.length > 0
+      ? [
+          `## Project constraints\n\n${constraints.map((line) => `- ${line}`).join("\n")}`,
+        ]
+      : []),
+    ...(selection.database
+      ? [
+          requiredMatch(
+            starterInstructions,
+            CONVEX_BLOCK_PATTERN,
+            "Convex block"
+          ),
+        ]
+      : []),
+    requiredMatch(
+      starterInstructions,
+      ULTRACITE_BLOCK_PATTERN,
+      "Ultracite block"
+    ),
+  ];
+  return `${sections.join("\n\n")}\n`;
 };
 
 const writeAgentInstructions = async (
   destination: string,
   selection: ResolvedSelection
 ): Promise<void> => {
-  let contents = await readFile(join(REPOSITORY_ROOT, "AGENTS.md"), "utf8");
-  contents = contents.replace(
-    REPOSITORY_SECTION_PATTERN,
-    `## Repository\n\nThis is a Bun-managed Turborepo.\n\n${workspaceDescription(selection)}\n\n## Core principles`
+  await writeText(
+    nodePath.join(destination, "AGENTS.md"),
+    await rootAgentInstructions(selection)
   );
-  await writeText(join(destination, "AGENTS.md"), `${contents.trimEnd()}\n`);
-  await symlink("AGENTS.md", join(destination, "CLAUDE.md"));
-
-  const scopedInstructions: [string, string][] = [];
-  if (selection.app && selection.framework) {
-    scopedInstructions.push(["apps/app", selection.framework]);
-  }
-  if (selection.marketing) {
-    scopedInstructions.push(["apps/web", "next"]);
-  }
-  if (selection.electron) {
-    scopedInstructions.push(["apps/desktop", "electron"]);
-  }
-  if (selection.database) {
-    scopedInstructions.push(["packages/backend", "convex"]);
-  }
-  if (selection.auth) {
-    scopedInstructions.push(["packages/email", "email"]);
-  }
+  await symlink("AGENTS.md", nodePath.join(destination, "CLAUDE.md"));
 
   await Promise.all(
-    scopedInstructions.map(async ([workspace, seed]) => {
-      const workspaceRoot = join(destination, workspace);
+    workspaceGuidance(selection).map(async ([workspace, seed]) => {
+      const workspaceRoot = nodePath.join(destination, workspace);
       await copyPath(
-        join(REPOSITORY_ROOT, ".starter/agent-guidance", seed, "AGENTS.md"),
-        join(workspaceRoot, "AGENTS.md")
+        nodePath.join(
+          REPOSITORY_ROOT,
+          ".starter/agent-guidance",
+          seed,
+          "AGENTS.md"
+        ),
+        nodePath.join(workspaceRoot, "AGENTS.md")
       );
-      await symlink("AGENTS.md", join(workspaceRoot, "CLAUDE.md"));
+      await symlink("AGENTS.md", nodePath.join(workspaceRoot, "CLAUDE.md"));
     })
   );
-};
-
-const writeBiomeConfig = async (
-  destination: string,
-  selection: ResolvedSelection
-): Promise<void> => {
-  const source = await readFile(join(REPOSITORY_ROOT, "biome.jsonc"), "utf8");
-  const config = JSONC.parse(source) as BiomeConfig;
-  const includes = (config.files?.includes ?? []).filter(
-    (pattern) => !pattern.includes(".starter")
-  );
-  if (selection.framework === "tanstack") {
-    includes.push("!!apps/app/src/routeTree.gen.ts");
-  }
-  config.files = { ...config.files, includes };
-
-  config.overrides = (config.overrides ?? []).filter((override) => {
-    const patterns = override.includes ?? [];
-    if (patterns.some((pattern) => pattern.includes(".starter"))) {
-      return false;
-    }
-    if (
-      !selection.database &&
-      patterns.some((pattern) => pattern.includes("packages/backend"))
-    ) {
-      return false;
-    }
-    return true;
-  });
-
-  if (selection.framework === "tanstack") {
-    config.overrides.push({
-      includes: ["apps/app/**/*.tsx"],
-      linter: {
-        rules: {
-          performance: { noImgElement: "off" },
-          style: { noHeadElement: "off" },
-        },
-      },
-    });
-    config.overrides.push({
-      includes: [
-        "apps/app/src/features/billing/components/checkout-success-handler.tsx",
-      ],
-      linter: {
-        rules: {
-          suspicious: { noUnnecessaryConditions: "off" },
-        },
-      },
-    });
-  }
-
-  await writeJson(join(destination, "biome.jsonc"), config);
 };
 
 const writeTurboConfig = async (
@@ -753,7 +828,7 @@ const writeTurboConfig = async (
   selection: ResolvedSelection
 ): Promise<void> => {
   const config = await readJson<TurboConfig>(
-    join(REPOSITORY_ROOT, "turbo.json")
+    nodePath.join(REPOSITORY_ROOT, "turbo.json")
   );
   config.tasks = Object.fromEntries(
     Object.entries(config.tasks ?? {}).filter(([name]) => {
@@ -769,7 +844,7 @@ const writeTurboConfig = async (
       return true;
     })
   );
-  await writeJson(join(destination, "turbo.json"), config);
+  await writeJson(nodePath.join(destination, "turbo.json"), config);
 };
 
 const LOCAL_NODE_NOTE =
@@ -813,8 +888,8 @@ const writeReadme = async (
     ? "\n## WorkOS emails\n\nThe app sends the verification and password reset emails from the WorkOS webhook. In the WorkOS Dashboard, go to Emails > Configuration, select Manage, and turn off the default email verification and password reset emails. If they stay on, users get two emails for each event.\n\n## Auth rate limits\n\nSign-in, sign-up, and password reset limit each visitor by address. The app server signs the address and Convex checks the signature, so both must use the same `WORKOS_API_KEY`, and you must deploy them together. The app reads the last `X-Forwarded-For` entry, so your host must set that entry to the visitor's address. With a CDN in front of your host, the last entry is the CDN's address. Visitors then share one limit, and real users can be blocked.\n"
     : "";
 
-  const contents = `# Starter monorepo\n\nA Bun and Turborepo starter with ${capabilities.join(", ")}.\n\n## Requirements\n\n- Bun 1.4.4\n- Node.js 26.0.0 or newer\n\n## Workspaces\n\n${workspaceDescription(selection)}\n\n## Setup\n\n\`\`\`sh\nbun install\n\`\`\`\n${environment}${workosEmails}\n## Commands\n\n\`\`\`sh\n${commands.join("\n")}\n\`\`\`\n`;
-  await writeText(join(destination, "README.md"), contents);
+  const contents = `# ${PROJECT_TITLE}\n\nA Bun and Turborepo starter with ${capabilities.join(", ")}.\n\n## Requirements\n\n- Bun 1.4.4\n- Node.js 26.0.0 or newer\n\n## Workspaces\n\n${workspaceDescription(selection)}\n\n## Setup\n\n\`\`\`sh\nbun install\n\`\`\`\n${environment}${workosEmails}\n## Commands\n\n\`\`\`sh\n${commands.join("\n")}\n\`\`\`\n`;
+  await writeText(nodePath.join(destination, "README.md"), contents);
 };
 
 const writePreset = async (
@@ -833,7 +908,7 @@ const writePreset = async (
         ...(selection.payments ? { stripe: manifest.provisioning.stripe } : {}),
       }
     : undefined;
-  await writeJson(join(destination, ".starter/preset.json"), {
+  await writeJson(nodePath.join(destination, ".starter/preset.json"), {
     manifestSchemaVersion: manifest.schemaVersion,
     preset: manifest.preset,
     ...(provisioning ? { provisioning } : {}),
@@ -853,26 +928,17 @@ const writePreset = async (
 const formatGeneratedJson = async (
   destination: string,
   workspaces: string[],
-  biomeBin: string,
-  biomeConfig: string
+  oxfmtBin: string,
+  oxfmtConfig: string
 ): Promise<void> => {
   const files = [
     ".starter/preset.json",
-    "biome.jsonc",
     "package.json",
     "turbo.json",
     ...workspaces.map((workspace) => `${workspace}/package.json`),
   ];
   await commandOutput(
-    [
-      biomeBin,
-      "format",
-      "--write",
-      "--vcs-enabled=false",
-      "--config-path",
-      biomeConfig,
-      ...files,
-    ],
+    [oxfmtBin, "--write", "--config", oxfmtConfig, ...files],
     destination
   );
 };
@@ -917,8 +983,8 @@ const sourceCopyCandidate = (
   }
 
   return {
-    destination: join(destination, outputPath),
-    source: join(REPOSITORY_ROOT, sourcePath),
+    destination: nodePath.join(destination, outputPath),
+    source: nodePath.join(REPOSITORY_ROOT, sourcePath),
   };
 };
 
@@ -937,8 +1003,8 @@ const variantCopyCandidate = (
     return null;
   }
   return {
-    destination: join(destination, variant.path),
-    source: join(REPOSITORY_ROOT, source),
+    destination: nodePath.join(destination, variant.path),
+    source: nodePath.join(REPOSITORY_ROOT, source),
   };
 };
 
@@ -980,8 +1046,8 @@ export const materialize = async (
 ): Promise<MaterializedProject> => {
   const selection = resolveSelection(options.selection);
   const destination = options.destination
-    ? resolve(options.destination)
-    : await mkdtemp(join(tmpdir(), "starter-fixture-"));
+    ? nodePath.resolve(options.destination)
+    : await mkdtemp(nodePath.join(tmpdir(), "starter-fixture-"));
   await prepareDestination(destination);
   const inventory = await sourceInventory();
   await copySelectedSources(destination, selection, inventory);
@@ -989,15 +1055,15 @@ export const materialize = async (
   await writePackageManifests(destination, selection, workspaces);
   await writeEnvironmentExamples(destination, selection);
   await writeAgentInstructions(destination, selection);
-  await writeBiomeConfig(destination, selection);
   await writeTurboConfig(destination, selection);
   await writeReadme(destination, selection);
   await writePreset(destination, selection);
   await formatGeneratedJson(
     destination,
     workspaces,
-    options.biomeBin ?? join(REPOSITORY_ROOT, "node_modules/.bin/biome"),
-    options.biomeConfig ?? join(REPOSITORY_ROOT, "biome.jsonc")
+    options.oxfmtBin ??
+      nodePath.join(REPOSITORY_ROOT, "node_modules/.bin/oxfmt"),
+    options.oxfmtConfig ?? nodePath.join(REPOSITORY_ROOT, "oxfmt.config.mts")
   );
 
   if (options.initializeGit !== false) {
@@ -1009,18 +1075,18 @@ export const materialize = async (
 
 const parseCli = (): {
   all: boolean;
-  biomeBin?: string;
-  biomeConfig?: string;
   destination?: string;
   id?: string;
+  oxfmtBin?: string;
+  oxfmtConfig?: string;
 } => {
   const args = process.argv.slice(2);
   const parsed: {
     all: boolean;
-    biomeBin?: string;
-    biomeConfig?: string;
     destination?: string;
     id?: string;
+    oxfmtBin?: string;
+    oxfmtConfig?: string;
   } = {
     all: false,
   };
@@ -1028,39 +1094,54 @@ const parseCli = (): {
     const argument = args[index];
     const value = args[index + 1];
     switch (argument) {
-      case "--all":
+      case "--all": {
         parsed.all = true;
         break;
+      }
+      // create-app 0.1.8 and older pass Biome paths. This template formats with
+      // Oxfmt, so those releases cannot generate from it.
       case "--biome-bin":
+      case "--biome-config": {
+        throw new Error(
+          "This starter formats with Oxfmt and needs a newer create-app. Run bunx @mrk-us/create-app@latest."
+        );
+      }
+      case "--oxfmt-bin": {
         if (!value) {
-          throw new Error("--biome-bin requires a path.");
+          throw new Error("--oxfmt-bin requires a path.");
         }
-        parsed.biomeBin = value;
+        parsed.oxfmtBin = value;
         index += 1;
         break;
-      case "--biome-config":
+      }
+      case "--oxfmt-config": {
         if (!value) {
-          throw new Error("--biome-config requires a path.");
+          throw new Error("--oxfmt-config requires a path.");
         }
-        parsed.biomeConfig = value;
+        parsed.oxfmtConfig = value;
         index += 1;
         break;
-      case "--id":
+      }
+      case "--id": {
         parsed.id = value;
         index += 1;
         break;
-      case "--list":
+      }
+      case "--list": {
         for (const selection of allValidSelections()) {
           console.log(selection.id);
         }
         process.exit(0);
         break;
-      case "--out":
+      }
+      case "--out": {
         parsed.destination = value;
         index += 1;
         break;
-      default:
+      }
+      default: {
         throw new Error(`Unknown argument: ${argument}`);
+      }
     }
   }
   return parsed;
@@ -1078,9 +1159,9 @@ const runCli = async (): Promise<void> => {
     const projects = await Promise.all(
       selections.map((candidateSelection) =>
         materialize({
-          ...(cli.biomeBin ? { biomeBin: cli.biomeBin } : {}),
-          ...(cli.biomeConfig ? { biomeConfig: cli.biomeConfig } : {}),
-          destination: join(allDestination, candidateSelection.id),
+          ...(cli.oxfmtBin ? { oxfmtBin: cli.oxfmtBin } : {}),
+          ...(cli.oxfmtConfig ? { oxfmtConfig: cli.oxfmtConfig } : {}),
+          destination: nodePath.join(allDestination, candidateSelection.id),
           selection: candidateSelection,
         })
       )
@@ -1099,8 +1180,8 @@ const runCli = async (): Promise<void> => {
     throw new Error(`Unknown selection: ${cli.id}`);
   }
   const project = await materialize({
-    ...(cli.biomeBin ? { biomeBin: cli.biomeBin } : {}),
-    ...(cli.biomeConfig ? { biomeConfig: cli.biomeConfig } : {}),
+    ...(cli.oxfmtBin ? { oxfmtBin: cli.oxfmtBin } : {}),
+    ...(cli.oxfmtConfig ? { oxfmtConfig: cli.oxfmtConfig } : {}),
     destination: cli.destination,
     selection,
   });

@@ -1,13 +1,12 @@
-import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
+import { createFormHook } from "@tanstack/react-form";
+
+import { fieldContext, formContext } from "./context";
 import { FormCheckbox } from "./form-checkbox";
 import { FormErrors } from "./form-errors";
 import { FormInput } from "./form-input";
 import { FormSelect } from "./form-select";
 import { FormSubmit } from "./form-submit";
 import { FormTextarea } from "./form-textarea";
-
-const { fieldContext, formContext, useFieldContext, useFormContext } =
-  createFormHookContexts();
 
 const { useAppForm: useBaseAppForm } = createFormHook({
   fieldComponents: {
@@ -30,4 +29,5 @@ const { useAppForm: useBaseAppForm } = createFormHook({
 const useAppForm: typeof useBaseAppForm = (props) =>
   useBaseAppForm({ canSubmitWhenInvalid: true, ...props });
 
-export { useAppForm, useFieldContext, useFormContext };
+export { useFieldContext, useFormContext } from "./context";
+export { useAppForm };

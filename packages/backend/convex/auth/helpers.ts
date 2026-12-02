@@ -1,4 +1,5 @@
 import { ConvexError } from "convex/values";
+
 import type { ActionCtx, MutationCtx, QueryCtx } from "../_generated/server";
 import { ERROR_MESSAGE } from "../errors/constants";
 import { AUTH_ERROR_CODE } from "./constants";
@@ -7,9 +8,9 @@ import { AUTH_ERROR_CODE } from "./constants";
  * Get the authenticated user's WorkOS ID from the Convex identity
  * Returns null if not authenticated
  */
-export async function getAuthId(
+export const getAuthId = async (
   ctx: QueryCtx | MutationCtx | ActionCtx
-): Promise<string | null> {
+): Promise<string | null> => {
   const identity = await ctx.auth.getUserIdentity();
 
   if (!identity) {
@@ -17,15 +18,15 @@ export async function getAuthId(
   }
 
   return identity.subject;
-}
+};
 
 /**
  * Require authentication - throws NOT_AUTHENTICATED if not signed in
  * Returns the WorkOS user ID
  */
-export async function requireAuthId(
+export const requireAuthId = async (
   ctx: QueryCtx | MutationCtx | ActionCtx
-): Promise<string> {
+): Promise<string> => {
   const authId = await getAuthId(ctx);
 
   if (!authId) {
@@ -36,13 +37,13 @@ export async function requireAuthId(
   }
 
   return authId;
-}
+};
 
 /**
  * Get the authenticated user from the database
  * Returns null if not authenticated or user not found
  */
-export async function getAuthenticatedUser(ctx: QueryCtx | MutationCtx) {
+export const getAuthenticatedUser = async (ctx: QueryCtx | MutationCtx) => {
   const authId = await getAuthId(ctx);
 
   if (!authId) {
@@ -53,13 +54,13 @@ export async function getAuthenticatedUser(ctx: QueryCtx | MutationCtx) {
     .query("users")
     .withIndex("authId", (q) => q.eq("authId", authId))
     .unique();
-}
+};
 
 /**
  * Require authenticated user - throws NOT_AUTHENTICATED if not signed in or user not found
  * Use this when you need the user record (most mutations)
  */
-export async function requireUser(ctx: QueryCtx | MutationCtx) {
+export const requireUser = async (ctx: QueryCtx | MutationCtx) => {
   const user = await getAuthenticatedUser(ctx);
 
   if (!user) {
@@ -70,4 +71,4 @@ export async function requireUser(ctx: QueryCtx | MutationCtx) {
   }
 
   return user;
-}
+};

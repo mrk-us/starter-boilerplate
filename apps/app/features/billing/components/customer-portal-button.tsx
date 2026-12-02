@@ -3,7 +3,8 @@
 import { useConvexAction } from "@convex-dev/react-query";
 import { api } from "@repo/backend/convex/_generated/api";
 import { getErrorMessage } from "@repo/shared/utils";
-import { Button, type buttonVariants } from "@repo/ui/components";
+import { Button } from "@repo/ui/components";
+import type { buttonVariants } from "@repo/ui/components";
 import { useMutation } from "@tanstack/react-query";
 import type { VariantProps } from "class-variance-authority";
 
@@ -17,12 +18,12 @@ interface CustomerPortalButtonProps {
 /**
  * A button that opens the Stripe Customer Portal for subscription management.
  */
-export function CustomerPortalButton({
+export const CustomerPortalButton = ({
   children,
   variant = "outline",
   size = "sm",
   className,
-}: CustomerPortalButtonProps) {
+}: CustomerPortalButtonProps) => {
   const generatePortalUrl = useConvexAction(
     api.billing.actions.generateCustomerPortalUrl
   );
@@ -59,4 +60,4 @@ export function CustomerPortalButton({
       )}
     </div>
   );
-}
+};

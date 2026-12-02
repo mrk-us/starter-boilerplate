@@ -3,9 +3,11 @@
 import { ConvexQueryClient } from "@convex-dev/react-query";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ConvexProvider, ConvexReactClient } from "convex/react";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
+import type { ReactNode } from "react";
 
-export function ConvexClientProvider({ children }: { children: ReactNode }) {
+export const ConvexClientProvider = ({ children }: { children: ReactNode }) => {
+  // oxlint-disable-next-line react/hook-use-state -- the lazy initializer creates one client per mount, and the client is never replaced.
   const [convex] = useState(() => {
     const url = process.env.NEXT_PUBLIC_CONVEX_URL;
     if (!url) {
@@ -13,6 +15,7 @@ export function ConvexClientProvider({ children }: { children: ReactNode }) {
     }
     return new ConvexReactClient(url);
   });
+  // oxlint-disable-next-line react/hook-use-state -- the lazy initializer creates one client per mount, and the client is never replaced.
   const [queryClient] = useState(() => {
     const convexQueryClient = new ConvexQueryClient(convex);
     const client = new QueryClient({
@@ -32,4 +35,4 @@ export function ConvexClientProvider({ children }: { children: ReactNode }) {
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     </ConvexProvider>
   );
-}
+};

@@ -9,7 +9,7 @@ interface VerifyEmailData {
   code: string;
 }
 
-export function useVerifyEmail() {
+export const useVerifyEmail = () => {
   const navigate = useNavigate();
 
   const verifyUserEmail = useConvexAction(api.auth.actions.verifyEmail);
@@ -29,4 +29,4 @@ export function useVerifyEmail() {
     isPending,
     verifyEmail: mutateAsync,
   };
-}
+};

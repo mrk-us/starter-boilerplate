@@ -1,10 +1,12 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { cn } from "@repo/ui/lib/utils";
-import { cva, type VariantProps } from "class-variance-authority";
+import { cva } from "class-variance-authority";
+import type { VariantProps } from "class-variance-authority";
+
 import { Spinner } from "./spinner";
 
 const buttonVariants = cva(
-  "group/button relative inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap rounded-md border border-transparent bg-clip-padding font-medium text-xs/relaxed outline-none transition-all focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  "group/button focus-visible:border-ring focus-visible:ring-ring/30 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 relative inline-flex shrink-0 items-center justify-center rounded-md border border-transparent bg-clip-padding text-xs/relaxed font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:ring-2 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:ring-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     defaultVariants: {
       size: "default",
@@ -32,13 +34,13 @@ const buttonVariants = cva(
         outline:
           "border-border hover:bg-input/50 hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:bg-input/30",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
+          "bg-secondary text-secondary-foreground aria-expanded:bg-secondary aria-expanded:text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]",
       },
     },
   }
 );
 
-function Button({
+const Button = ({
   className,
   variant = "default",
   size = "default",
@@ -49,27 +51,25 @@ function Button({
 }: ButtonPrimitive.Props &
   VariantProps<typeof buttonVariants> & {
     pending?: boolean;
-  }) {
-  return (
-    <ButtonPrimitive
-      {...props}
-      aria-busy={pending || undefined}
-      className={cn(buttonVariants({ className, size, variant }))}
-      data-slot="button"
-      disabled={disabled || pending}
-    >
-      {pending ? (
-        <>
-          <Spinner className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-current" />
-          <span className="invisible" style={{ letterSpacing: "inherit" }}>
-            {children}
-          </span>
-        </>
-      ) : (
-        children
-      )}
-    </ButtonPrimitive>
-  );
-}
+  }) => (
+  <ButtonPrimitive
+    {...props}
+    aria-busy={pending || undefined}
+    className={cn(buttonVariants({ className, size, variant }))}
+    data-slot="button"
+    disabled={disabled || pending}
+  >
+    {pending ? (
+      <>
+        <Spinner className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-current" />
+        <span className="invisible" style={{ letterSpacing: "inherit" }}>
+          {children}
+        </span>
+      </>
+    ) : (
+      children
+    )}
+  </ButtonPrimitive>
+);
 
 export { Button, buttonVariants };

@@ -1,8 +1,10 @@
 import { Checkbox } from "@repo/ui/components/checkbox";
-import { FormBase, type FormControlProps } from "./form-base";
-import { useFieldContext } from "./hooks";
 
-export function FormCheckbox(props: FormControlProps) {
+import { useFieldContext } from "./context";
+import { FormBase } from "./form-base";
+import type { FormControlProps } from "./form-base";
+
+export const FormCheckbox = (props: FormControlProps) => {
   const field = useFieldContext<boolean>();
   const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
 
@@ -19,4 +21,4 @@ export function FormCheckbox(props: FormControlProps) {
       />
     </FormBase>
   );
-}
+};

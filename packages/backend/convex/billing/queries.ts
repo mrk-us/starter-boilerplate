@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+
 import { internalQuery, query } from "../_generated/server";
 import { getAuthenticatedUser, requireUser } from "../auth/helpers";
 import {
@@ -31,7 +32,7 @@ export const getSubscriptionStatusByUserId = internalQuery({
   args: {
     userId: v.id("users"),
   },
-  handler: async (ctx, args) => getSubscriptionStatusForUser(ctx, args.userId),
+  handler: (ctx, args) => getSubscriptionStatusForUser(ctx, args.userId),
   returns: subscriptionSchema,
 });
 

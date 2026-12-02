@@ -5,6 +5,7 @@ import {
 } from "@tanstack/react-start";
 import { getConfig } from "@workos/authkit-session";
 import { authkitMiddleware } from "@workos/authkit-tanstack-react-start";
+
 import { OAUTH_ERROR_REDIRECT } from "@/features/auth/return-path";
 
 // Registering our own request middleware opts the app out of the CSRF
@@ -19,6 +20,7 @@ const csrfMiddleware = createCsrfMiddleware({
 // failure redirect after AuthKit has added its pending headers.
 const discardFailedOAuthSession = createMiddleware().server(
   async ({ next }) => {
+    // oxlint-disable-next-line node/callback-return -- TanStack's `next` resolves to the downstream response, which this middleware rewrites before returning it.
     const result = await next();
     const { response } = result;
     if (

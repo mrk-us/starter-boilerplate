@@ -34,6 +34,14 @@ interface Failure {
 }
 type Result<T> = Success<T> | Failure;
 
+const settle = async <T>(promise: Promise<T>): Promise<Result<T>> => {
+  try {
+    return { data: await promise, error: undefined };
+  } catch (error) {
+    return { data: undefined, error: parseAppError(error) };
+  }
+};
+
 /**
  * Execute a promise and return a typed result object
  */
@@ -54,11 +62,7 @@ export function tryCatch<T>(
   input: Promise<T> | (() => T) | (() => Promise<T>)
 ): Result<T> | Promise<Result<T>> {
   if (input instanceof Promise) {
-    return input
-      .then((data): Success<T> => ({ data, error: undefined }))
-      .catch(
-        (error): Failure => ({ data: undefined, error: parseAppError(error) })
-      );
+    return settle(input);
   }
 
   try {
@@ -66,14 +70,7 @@ export function tryCatch<T>(
 
     // Handle async functions that return Promises
     if (result instanceof Promise) {
-      return result
-        .then((data): Success<T> => ({ data, error: undefined }))
-        .catch(
-          (error): Failure => ({
-            data: undefined,
-            error: parseAppError(error),
-          })
-        );
+      return settle(result);
     }
 
     return { data: result, error: undefined };

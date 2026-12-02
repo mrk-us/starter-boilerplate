@@ -4,6 +4,7 @@ import type { StripePriceLookupKey } from "@repo/backend/convex/billing/types";
 import { Button } from "@repo/ui/components";
 import type { buttonVariants } from "@repo/ui/components/button";
 import type { VariantProps } from "class-variance-authority";
+
 import { useCheckout } from "@/features/billing/hooks";
 
 interface CheckoutButtonProps {
@@ -17,13 +18,13 @@ interface CheckoutButtonProps {
 /**
  * A checkout button that creates a Stripe checkout session when clicked.
  */
-export function CheckoutButton({
+export const CheckoutButton = ({
   priceLookupKey,
   children,
   variant = "default",
   className,
   successUrl,
-}: CheckoutButtonProps) {
+}: CheckoutButtonProps) => {
   const { checkout, error, isPending } = useCheckout();
 
   const handleClick = () => {
@@ -48,4 +49,4 @@ export function CheckoutButton({
       )}
     </div>
   );
-}
+};

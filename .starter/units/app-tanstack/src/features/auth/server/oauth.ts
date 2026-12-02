@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getAuthorizationUrl } from "@workos/authkit-tanstack-react-start";
+
 import { getReturnPath } from "../return-path";
 
 const GOOGLE_OAUTH_PROVIDER = "GoogleOAuth";

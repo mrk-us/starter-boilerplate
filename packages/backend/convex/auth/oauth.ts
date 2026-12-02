@@ -10,7 +10,7 @@ const OAUTH_PROVIDER_NAMES: Record<string, string> = {
  * does not say if the account also has a password, so the password step stays
  * available. Google is the only OAuth button in the sign-in form.
  */
-export function getOAuthSignInHint(providers: string[]): string | undefined {
+export const getOAuthSignInHint = (providers: string[]): string | undefined => {
   if (providers.length === 0) {
     return undefined;
   }
@@ -25,4 +25,4 @@ export function getOAuthSignInHint(providers: string[]): string | undefined {
     : "";
 
   return `You previously signed in with ${[...names].join(" and ")}. If you don't have a password, ${googleOption}use "Forgot password?" to set one.`;
-}
+};

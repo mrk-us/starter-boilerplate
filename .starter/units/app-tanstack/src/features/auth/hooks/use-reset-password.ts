@@ -9,7 +9,7 @@ interface ResetPasswordData {
   token: string;
 }
 
-export function useResetPassword() {
+export const useResetPassword = () => {
   const navigate = useNavigate();
 
   const resetPasswordWithToken = useConvexAction(
@@ -32,4 +32,4 @@ export function useResetPassword() {
     isPending,
     resetPassword: mutateAsync,
   };
-}
+};
