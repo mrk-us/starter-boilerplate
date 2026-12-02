@@ -511,6 +511,7 @@
       "zod": "auth-next"
     },
     "apps/app@tanstack": {
+      "@tanstack/intent": "app-tanstack",
       "@convex-dev/react-query": "convex",
       "@repo/backend": "convex",
       "@repo/config": "app-tanstack",
