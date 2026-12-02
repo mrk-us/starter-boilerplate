@@ -8,7 +8,8 @@ export default defineConfig({
     // Installed agent skills are third-party files managed by skills-lock.json.
     ".agents/skills",
     ".claude/skills",
-    // Convex tracks a hash of its generated block here, so the file stays as written.
-    "/AGENTS.md",
+    // Convex, Next.js and TanStack Intent write managed blocks into AGENTS.md
+    // files and rewrite them on update, so the files stay as the tools write them.
+    "**/AGENTS.md",
   ],
 });
