@@ -1,8 +1,13 @@
 import { handleCallbackRoute } from "@workos/authkit-tanstack-react-start";
+
 import { getReturnPath, OAUTH_ERROR_REDIRECT } from "../return-path";
 import { syncUserToDb } from "./user-sync.server";
 
-export async function handleOAuthCallback({ request }: { request: Request }) {
+export const handleOAuthCallback = async ({
+  request,
+}: {
+  request: Request;
+}) => {
   let returnPath: string | undefined;
   const response = await handleCallbackRoute({
     // A relative Location stays correct behind a proxy, where request.url does not
@@ -25,4 +30,4 @@ export async function handleOAuthCallback({ request }: { request: Request }) {
   }
 
   return response;
-}
+};

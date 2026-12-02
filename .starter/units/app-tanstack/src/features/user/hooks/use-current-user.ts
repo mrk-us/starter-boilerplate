@@ -3,7 +3,7 @@ import { api } from "@repo/backend/convex/_generated/api";
 import { useQuery } from "@tanstack/react-query";
 import { useConvexAuth } from "convex/react";
 
-export function useCurrentUser() {
+export const useCurrentUser = () => {
   const { isLoading: isAuthLoading, isAuthenticated } = useConvexAuth();
 
   const { data: user, isPending } = useQuery({
@@ -19,4 +19,4 @@ export function useCurrentUser() {
     isLoading,
     user: user ?? null,
   };
-}
+};

@@ -1,4 +1,5 @@
 import type { Infer } from "convex/values";
+
 import type {
   STRIPE_PRICE_LOOKUP_KEY,
   SUBSCRIPTION_INTERVAL,

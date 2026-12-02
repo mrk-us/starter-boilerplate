@@ -7,7 +7,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useAuth } from "@workos-inc/authkit-nextjs/components";
 import { useRouter } from "next/navigation";
 
-export function useDeleteAccount() {
+export const useDeleteAccount = () => {
   const router = useRouter();
   const { signOut } = useAuth();
 
@@ -33,4 +33,4 @@ export function useDeleteAccount() {
     isPending,
     isSuccess,
   };
-}
+};

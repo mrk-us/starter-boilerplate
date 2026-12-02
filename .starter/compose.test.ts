@@ -8,27 +8,34 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import nodePath from "node:path";
+
 import { spawn } from "bun";
+
 import { STRIPE_API_VERSION } from "../packages/backend/convex/billing/constants";
 import {
   allValidSelections,
-  type MaterializedProject,
   materialize,
   ownerForPath,
   resolveSelection,
-  type Selection,
   sourceInventory,
 } from "./compose";
+import type { MaterializedProject, Selection } from "./compose";
 
-const TEXT_SOURCE_PATTERN = /\.(?:cjs|css|js|json|jsx|mjs|ts|tsx)$/;
-const CONVEX_IMPORT_PATTERN = /from ["'](?:convex|@convex-dev|@repo\/backend)/;
-const AUTH_IMPORT_PATTERN = /from ["'][^"']*(?:workos|resend|@repo\/email)/i;
-const STRIPE_IMPORT_PATTERN = /from ["'][^"']*stripe/i;
+const TEXT_SOURCE_PATTERN = /\.(?:cjs|css|js|json|jsx|mjs|ts|tsx)$/u;
+const CONVEX_IMPORT_PATTERN = /from ["'](?:convex|@convex-dev|@repo\/backend)/u;
+const AUTH_IMPORT_PATTERN = /from ["'][^"']*(?:workos|resend|@repo\/email)/iu;
+const STRIPE_IMPORT_PATTERN = /from ["'][^"']*stripe/iu;
 const ELECTRON_APP_PATTERN =
-  /DESKTOP_ROOT_CLASS_SCRIPT|DesktopClassSync|ElectronWindow|window\.desktop|navigator\.windowControlsOverlay|electron:\[/;
+  /DESKTOP_ROOT_CLASS_SCRIPT|DesktopClassSync|ElectronWindow|window\.desktop|navigator\.windowControlsOverlay|electron:\[/u;
 
-const outputRoot = await mkdtemp(join(tmpdir(), "starter-matrix-"));
+const CONVEX_BLOCK_PATTERN =
+  /<!-- convex-ai-start -->[\s\S]*?<!-- convex-ai-end -->/u;
+
+const convexBlock = (instructions: string): string | undefined =>
+  CONVEX_BLOCK_PATTERN.exec(instructions)?.[0];
+
+const outputRoot = await mkdtemp(nodePath.join(tmpdir(), "starter-matrix-"));
 const projects = new Map<string, MaterializedProject>();
 
 const exists = async (path: string): Promise<boolean> => {
@@ -74,12 +81,12 @@ const generatedFiles = async (
 };
 
 const sourceText = async (project: MaterializedProject): Promise<string> => {
-  const files = (await generatedFiles(project)).filter((path) =>
-    TEXT_SOURCE_PATTERN.test(path)
-  );
+  const projectFiles = await generatedFiles(project);
+  const files = projectFiles.filter((path) => TEXT_SOURCE_PATTERN.test(path));
   const contents = await Promise.all(
     files.map(
-      async (path) => await readFile(join(project.destination, path), "utf8")
+      async (path) =>
+        await readFile(nodePath.join(project.destination, path), "utf-8")
     )
   );
   return contents.join("\n");
@@ -89,11 +96,11 @@ const packageDependencies = async (
   project: MaterializedProject
 ): Promise<Set<string>> => {
   const manifests = ["", ...project.workspaces].map((workspace) =>
-    join(project.destination, workspace, "package.json")
+    nodePath.join(project.destination, workspace, "package.json")
   );
   const dependencies = new Set<string>();
   const packageJsons = await Promise.all(
-    manifests.map(async (path) => JSON.parse(await readFile(path, "utf8")))
+    manifests.map(async (path) => JSON.parse(await readFile(path, "utf-8")))
   );
   for (const packageJson of packageJsons) {
     for (const section of ["dependencies", "devDependencies"] as const) {
@@ -121,7 +128,7 @@ beforeAll(async () => {
     allValidSelections().map(
       async (selection) =>
         await materialize({
-          destination: join(outputRoot, selection.id),
+          destination: nodePath.join(outputRoot, selection.id),
           selection,
         })
     )
@@ -185,7 +192,7 @@ describe("manifest ownership", () => {
 
   test("leaves untracked files out of the inventory", async () => {
     const name = "untracked-inventory-probe.txt";
-    const path = resolve(import.meta.dir, "..", name);
+    const path = nodePath.resolve(import.meta.dir, "..", name);
     await writeFile(path, "stray");
     try {
       expect(await sourceInventory()).not.toContain(name);
@@ -204,13 +211,13 @@ describe("materialization", () => {
           ["git", "rev-list", "--all", "--count"],
           project.destination
         ),
-        lockfile: await exists(join(project.destination, "bun.lock")),
+        lockfile: await exists(nodePath.join(project.destination, "bun.lock")),
         remote: await commandOutput(["git", "remote"], project.destination),
         templateComposer: await exists(
-          join(project.destination, ".starter/compose.ts")
+          nodePath.join(project.destination, ".starter/compose.ts")
         ),
         templateWorkflow: await exists(
-          join(
+          nodePath.join(
             project.destination,
             ".github/workflows/weekly-dependency-updates.yml"
           )
@@ -238,18 +245,23 @@ describe("materialization", () => {
         return;
       }
       const packageJson = JSON.parse(
-        await readFile(join(project.destination, "package.json"), "utf8")
+        await readFile(
+          nodePath.join(project.destination, "package.json"),
+          "utf-8"
+        )
       );
       expect(packageJson.workspaces).toEqual(project.workspaces);
       expect(packageJson.engines.node).toBe(">=26.0.0");
-      expect(await readFile(join(project.destination, ".nvmrc"), "utf8")).toBe(
-        "26.0.0\n"
-      );
+      expect(
+        await readFile(nodePath.join(project.destination, ".nvmrc"), "utf-8")
+      ).toBe("26.0.0\n");
       expect(
         await Promise.all(
           project.workspaces.map(
             async (workspace) =>
-              await exists(join(project.destination, workspace, "package.json"))
+              await exists(
+                nodePath.join(project.destination, workspace, "package.json")
+              )
           )
         )
       ).not.toContain(false);
@@ -268,8 +280,8 @@ describe("materialization", () => {
       const { selection } = project;
       const scopedInstructions = [
         ["apps/app", selection.app],
-        ["apps/web", selection.marketing],
         ["apps/desktop", selection.electron],
+        ["apps/web", selection.marketing],
         ["packages/backend", selection.database],
         ["packages/email", selection.auth],
       ] as const;
@@ -283,10 +295,10 @@ describe("materialization", () => {
       const instructionPresence = await Promise.all(
         scopedInstructions.map(async ([workspace]) => ({
           agents: await exists(
-            join(project.destination, workspace, "AGENTS.md")
+            nodePath.join(project.destination, workspace, "AGENTS.md")
           ),
           claude: await exists(
-            join(project.destination, workspace, "CLAUDE.md")
+            nodePath.join(project.destination, workspace, "CLAUDE.md")
           ),
         }))
       );
@@ -301,39 +313,87 @@ describe("materialization", () => {
         await Promise.all(
           expectedInstructionRoots.map(
             async (workspace) =>
-              await readlink(join(project.destination, workspace, "CLAUDE.md"))
+              await readlink(
+                nodePath.join(project.destination, workspace, "CLAUDE.md")
+              )
           )
         )
       ).toEqual(expectedInstructionRoots.map(() => "AGENTS.md"));
 
-      const generatedAgentFiles = (await generatedFiles(project)).filter(
+      const projectFiles = await generatedFiles(project);
+      const generatedAgentFiles = projectFiles.filter(
         (path) => path === "AGENTS.md" || path.endsWith("/AGENTS.md")
       );
       expect(generatedAgentFiles).toHaveLength(expectedInstructionRoots.length);
 
       const rootInstructions = await readFile(
-        join(project.destination, "AGENTS.md"),
-        "utf8"
+        nodePath.join(project.destination, "AGENTS.md"),
+        "utf-8"
       );
-      const allInstructions = (
-        await Promise.all(
-          expectedInstructionRoots.map(
-            async (workspace) =>
-              await readFile(
-                join(project.destination, workspace, "AGENTS.md"),
-                "utf8"
-              )
-          )
+      const instructionFiles = await Promise.all(
+        expectedInstructionRoots.map(
+          async (workspace) =>
+            await readFile(
+              nodePath.join(project.destination, workspace, "AGENTS.md"),
+              "utf-8"
+            )
         )
-      ).join("\n");
+      );
+      const allInstructions = instructionFiles.join("\n");
       const usesNext =
         selection.marketing ||
         (selection.app && selection.framework === "next");
 
-      expect(rootInstructions.includes("Next.js")).toBe(usesNext);
+      // The Ultracite block is generic and names Next.js for every project.
+      const [projectInstructions = "", ultraciteBlock] = rootInstructions.split(
+        "\n# Ultracite Code Standards\n"
+      );
+      expect(ultraciteBlock).toBeDefined();
+      expect(projectInstructions.includes("Next.js")).toBe(usesNext);
       expect(rootInstructions.includes("Convex")).toBe(selection.database);
       expect(rootInstructions.includes("Electron")).toBe(selection.electron);
-      expect(allInstructions.includes("Next.js")).toBe(usesNext);
+      expect(projectInstructions).toContain(
+        expectedInstructionRoots
+          .filter(Boolean)
+          .map((workspace) => `\`${workspace}\``)
+          .join(", ")
+          .replace(/, (?<last>[^,]+)$/u, " or $<last>")
+      );
+      expect(projectInstructions.includes("routeTree.gen.ts")).toBe(
+        selection.framework === "tanstack"
+      );
+      expect(projectInstructions.includes("WORKOS_API_KEY")).toBe(
+        selection.auth
+      );
+
+      const { scripts } = JSON.parse(
+        await readFile(
+          nodePath.join(project.destination, "package.json"),
+          "utf-8"
+        )
+      ) as { scripts: Record<string, string> };
+      const documentedScripts = [
+        ...projectInstructions.matchAll(/`bun run (?<script>[\w:]+)`/gu),
+      ].map((match) => match.groups?.script ?? "");
+      expect(documentedScripts.filter((script) => !scripts[script])).toEqual(
+        []
+      );
+
+      const starterInstructions = await readFile(
+        nodePath.join(import.meta.dir, "../AGENTS.md"),
+        "utf-8"
+      );
+      expect(convexBlock(rootInstructions)).toBe(
+        selection.database ? convexBlock(starterInstructions) : undefined
+      );
+      expect(ultraciteBlock).toBe(
+        starterInstructions.split("\n# Ultracite Code Standards\n")[1]
+      );
+      const projectSpecificInstructions = [
+        projectInstructions,
+        ...instructionFiles.slice(1),
+      ].join("\n");
+      expect(projectSpecificInstructions.includes("Next.js")).toBe(usesNext);
       expect(allInstructions.includes("Convex")).toBe(selection.database);
       expect(allInstructions.includes("Electron")).toBe(selection.electron);
 
@@ -345,8 +405,8 @@ describe("materialization", () => {
       }
       if (selection.app && selection.framework === "tanstack") {
         const appInstructions = await readFile(
-          join(project.destination, "apps/app/AGENTS.md"),
-          "utf8"
+          nodePath.join(project.destination, "apps/app/AGENTS.md"),
+          "utf-8"
         );
         expect(appInstructions).toContain("# TanStack Start workspace");
         expect(appInstructions).not.toContain("Next.js");
@@ -374,8 +434,8 @@ describe("materialization", () => {
     }
     const packageJson = JSON.parse(
       await readFile(
-        join(project.destination, workspace, "package.json"),
-        "utf8"
+        nodePath.join(project.destination, workspace, "package.json"),
+        "utf-8"
       )
     );
     expect(packageJson.dependencies?.["@swc/helpers"]).toBe("0.5.24");
@@ -392,7 +452,10 @@ describe("materialization", () => {
       return;
     }
     const turboConfig = JSON.parse(
-      await readFile(join(project.destination, "apps/app/turbo.json"), "utf8")
+      await readFile(
+        nodePath.join(project.destination, "apps/app/turbo.json"),
+        "utf-8"
+      )
     );
     expect(turboConfig.extends).toEqual(["//"]);
     expect(turboConfig.tasks.build.env).toEqual(["VITE_*"]);
@@ -409,7 +472,10 @@ describe("materialization", () => {
       return;
     }
     const packageJson = JSON.parse(
-      await readFile(join(project.destination, "apps/app/package.json"), "utf8")
+      await readFile(
+        nodePath.join(project.destination, "apps/app/package.json"),
+        "utf-8"
+      )
     );
     // No source file imports this, so nothing else fails if it is removed. See
     // the ssr comment in the template's vite.config.ts.
@@ -431,12 +497,12 @@ describe("materialization", () => {
         ? "apps/app/src/styles/app.css"
         : "apps/app/app/layout.tsx";
     const fontSource = await readFile(
-      join(project.destination, fontSourcePath),
-      "utf8"
+      nodePath.join(project.destination, fontSourcePath),
+      "utf-8"
     );
     const sharedStyles = await readFile(
-      join(project.destination, "packages/ui/src/styles/globals.css"),
-      "utf8"
+      nodePath.join(project.destination, "packages/ui/src/styles/globals.css"),
+      "utf-8"
     );
     expect(fontSource).toContain("--font-sans");
     expect(fontSource).not.toContain("--font-inter");
@@ -455,7 +521,10 @@ describe("materialization", () => {
       return;
     }
     const preset = JSON.parse(
-      await readFile(join(project.destination, ".starter/preset.json"), "utf8")
+      await readFile(
+        nodePath.join(project.destination, ".starter/preset.json"),
+        "utf-8"
+      )
     );
     expect(preset.provisioning.stripe.apiVersion).toBe(STRIPE_API_VERSION);
   });
@@ -472,32 +541,35 @@ describe("materialization", () => {
       const dependencies = await packageDependencies(project);
       const contents = await sourceText(project);
       const rootPackage = JSON.parse(
-        await readFile(join(project.destination, "package.json"), "utf8")
+        await readFile(
+          nodePath.join(project.destination, "package.json"),
+          "utf-8"
+        )
       );
 
-      expect(await exists(join(project.destination, "apps/web"))).toBe(
+      expect(await exists(nodePath.join(project.destination, "apps/web"))).toBe(
         selection.marketing
       );
-      expect(await exists(join(project.destination, "apps/desktop"))).toBe(
-        selection.electron
-      );
+      expect(
+        await exists(nodePath.join(project.destination, "apps/desktop"))
+      ).toBe(selection.electron);
       expect("dev:desktop" in rootPackage.scripts).toBe(selection.electron);
       expect("convex" in (rootPackage.devDependencies ?? {})).toBe(
         selection.database
       );
       expect(
-        await exists(join(project.destination, "apps/app/README.md"))
+        await exists(nodePath.join(project.destination, "apps/app/README.md"))
       ).toBe(false);
       expect(contents).not.toContain("images.unsplash.com");
       expect(contents).not.toContain("ComponentExample");
 
       if (!selection.database) {
         expect(
-          await exists(join(project.destination, "packages/backend"))
+          await exists(nodePath.join(project.destination, "packages/backend"))
         ).toBe(false);
-        expect(await exists(join(project.destination, "convex.json"))).toBe(
-          false
-        );
+        expect(
+          await exists(nodePath.join(project.destination, "convex.json"))
+        ).toBe(false);
         expect(
           [...dependencies].some(
             (name) =>
@@ -510,9 +582,9 @@ describe("materialization", () => {
       }
 
       if (!selection.auth) {
-        expect(await exists(join(project.destination, "packages/email"))).toBe(
-          false
-        );
+        expect(
+          await exists(nodePath.join(project.destination, "packages/email"))
+        ).toBe(false);
         expect(
           [...dependencies].some(
             (name) =>
@@ -546,7 +618,8 @@ describe("materialization", () => {
         expect(
           await Promise.all(
             electronAppPaths.map(
-              async (path) => await exists(join(project.destination, path))
+              async (path) =>
+                await exists(nodePath.join(project.destination, path))
             )
           )
         ).not.toContain(true);

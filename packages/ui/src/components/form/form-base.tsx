@@ -6,7 +6,8 @@ import {
   FieldLabel,
 } from "@repo/ui/components/field";
 import type { ReactNode } from "react";
-import { useFieldContext } from "./hooks";
+
+import { useFieldContext } from "./context";
 
 export interface FormControlProps {
   description?: string;
@@ -20,14 +21,14 @@ type FormBaseProps = FormControlProps & {
   controlFirst?: boolean;
 };
 
-export function FormBase({
+export const FormBase = ({
   children,
   label,
   hideLabel,
   description,
   controlFirst,
   horizontal,
-}: FormBaseProps) {
+}: FormBaseProps) => {
   const field = useFieldContext();
 
   const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
@@ -70,4 +71,4 @@ export function FormBase({
       )}
     </Field>
   );
-}
+};

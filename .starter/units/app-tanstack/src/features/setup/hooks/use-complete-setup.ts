@@ -3,7 +3,7 @@ import { api } from "@repo/backend/convex/_generated/api";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 
-export function useCompleteSetup() {
+export const useCompleteSetup = () => {
   const navigate = useNavigate();
   const convexAction = useConvexAction(api.users.actions.completeSetup);
 
@@ -21,4 +21,4 @@ export function useCompleteSetup() {
     isPending,
     isSuccess,
   };
-}
+};

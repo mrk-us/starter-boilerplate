@@ -45,30 +45,30 @@ export default function VerifyEmail({
         <Body className="font-sans">
           <Container className="mx-auto px-0 py-5">
             <Section className="mt-0">
-              <Heading className="mx-0 mb-8 p-0 font-medium text-[20px] text-primary">
+              <Heading className="text-primary mx-0 mb-8 p-0 text-[20px] font-medium">
                 Your verification code.
               </Heading>
-              <Text className="text-[16px] text-secondary">
+              <Text className="text-secondary text-[16px]">
                 Enter the following code to{" "}
                 <Link href={url}>verify your email address</Link>.
               </Text>
             </Section>
 
-            <Section className="mt-4 rounded-2xl border border-border bg-card p-4 text-center">
-              <Text className="font-medium font-mono text-[24px] text-primary tracking-widest">
+            <Section className="border-border bg-card mt-4 rounded-2xl border p-4 text-center">
+              <Text className="text-primary font-mono text-[24px] font-medium tracking-widest">
                 {code}
               </Text>
             </Section>
 
             <Section className="mt-6">
-              <Text className="m-0 text-[16px] text-secondary">
+              <Text className="text-secondary m-0 text-[16px]">
                 This code will expire in 10 minutes.
               </Text>
             </Section>
 
             <Section className="mt-4">
-              <Text className="m-0 text-[16px] text-secondary">Thanks,</Text>
-              <Text className="m-0 text-[16px] text-secondary">{APP_NAME}</Text>
+              <Text className="text-secondary m-0 text-[16px]">Thanks,</Text>
+              <Text className="text-secondary m-0 text-[16px]">{APP_NAME}</Text>
             </Section>
           </Container>
         </Body>

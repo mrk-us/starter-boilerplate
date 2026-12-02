@@ -1,6 +1,7 @@
 "use client";
 
 import type { UserSubscription } from "@repo/backend/convex/billing/types";
+
 import { useCurrentUser } from "@/features/user/hooks";
 
 type SubscriptionResult = UserSubscription & { isLoading: boolean };
@@ -9,7 +10,7 @@ type SubscriptionResult = UserSubscription & { isLoading: boolean };
  * Get current user's subscription status
  * Always returns an object (safe to destructure), with isLoading flag
  */
-export function useSubscription(): SubscriptionResult {
+export const useSubscription = (): SubscriptionResult => {
   const { user, isLoading } = useCurrentUser();
 
   if (isLoading || !user) {
@@ -31,4 +32,4 @@ export function useSubscription(): SubscriptionResult {
     plan: user.subscription.plan,
     status: user.subscription.status,
   };
-}
+};

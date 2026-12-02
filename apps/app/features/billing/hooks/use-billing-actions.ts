@@ -8,13 +8,13 @@ import { useMutation } from "@tanstack/react-query";
 /**
  * Cancel user's subscription
  */
-export function useCancelSubscription() {
+export const useCancelSubscription = () => {
   const cancelSubscription = useConvexAction(
     api.billing.actions.cancelCurrentSubscription
   );
 
-  const { mutateAsync, isPending, error } = useMutation<void, Error, boolean>({
-    mutationFn: async (cancelImmediately = false) => {
+  const { mutateAsync, isPending, error } = useMutation({
+    mutationFn: async (cancelImmediately: boolean) => {
       await cancelSubscription({ cancelImmediately });
     },
     onError: (err) => {
@@ -27,12 +27,12 @@ export function useCancelSubscription() {
     error: error ? getErrorMessage(error) : null,
     isPending,
   };
-}
+};
 
 /**
  * Reactivate a subscription that was set to cancel
  */
-export function useReactivateSubscription() {
+export const useReactivateSubscription = () => {
   const reactivateSubscription = useConvexAction(
     api.billing.actions.reactivateSubscription
   );
@@ -51,12 +51,12 @@ export function useReactivateSubscription() {
     isPending,
     reactivate: mutateAsync,
   };
-}
+};
 
 /**
  * Combined hook for billing actions
  */
-export function useBillingActions() {
+export const useBillingActions = () => {
   const {
     cancel,
     isPending: isCancelPending,
@@ -74,4 +74,4 @@ export function useBillingActions() {
     isPending: isCancelPending || isReactivatePending,
     reactivate,
   };
-}
+};

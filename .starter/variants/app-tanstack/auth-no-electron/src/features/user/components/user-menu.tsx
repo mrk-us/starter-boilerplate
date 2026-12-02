@@ -6,9 +6,10 @@ import {
 import { Button } from "@repo/ui/components/button";
 import { Link } from "@tanstack/react-router";
 import { useAuth } from "@workos/authkit-tanstack-react-start/client";
+
 import { useCurrentUser } from "@/features/user/hooks";
 
-export function UserMenu() {
+export const UserMenu = () => {
   const { signOut } = useAuth();
   const { user } = useCurrentUser();
 
@@ -38,4 +39,4 @@ export function UserMenu() {
       </div>
     </div>
   );
-}
+};

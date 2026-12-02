@@ -69,6 +69,8 @@ export const STRIPE_PRICE_LOOKUP_KEY = {
  * Pricing information (in USD cents)
  */
 export const SUBSCRIPTION_PRICING = {
-  PRO_MONTHLY: 800, // $8.00
-  PRO_YEARLY: 8000, // $80.00
+  // $8.00
+  PRO_MONTHLY: 800,
+  // $80.00
+  PRO_YEARLY: 8000,
 } as const;

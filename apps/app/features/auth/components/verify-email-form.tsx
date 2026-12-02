@@ -6,13 +6,15 @@ import { FieldGroup, Form, FormSubmit, useAppForm } from "@repo/ui/components";
 import { FormErrorContent } from "@repo/ui/components/form/form-errors";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { AuthCard } from "@/features/auth/components";
+
 import {
   useResendVerificationEmail,
   useVerifyEmail,
 } from "@/features/auth/hooks";
 
-export function VerifyEmailForm() {
+import { AuthCard } from "./auth-card";
+
+export const VerifyEmailForm = () => {
   const searchParams = useSearchParams();
   const authId = searchParams.get("authId");
   const token = searchParams.get("token") ?? "";
@@ -48,7 +50,7 @@ export function VerifyEmailForm() {
 
   const { resendVerificationEmail } = useResendVerificationEmail();
 
-  async function handleResendVerificationEmail() {
+  const handleResendVerificationEmail = async () => {
     if (!authId) {
       console.error("Unable to resend verification email (no authId)");
       return;
@@ -67,7 +69,7 @@ export function VerifyEmailForm() {
     }
 
     setResendSent(true);
-  }
+  };
 
   return (
     <AuthCard
@@ -95,12 +97,12 @@ export function VerifyEmailForm() {
       </button>
 
       {resendSent && (
-        <p className="text-center text-muted-foreground text-xs" role="status">
+        <output className="text-muted-foreground block text-center text-xs">
           We sent a new code. Check your email.
-        </p>
+        </output>
       )}
 
       <FormErrorContent errors={resendError} />
     </AuthCard>
   );
-}
+};

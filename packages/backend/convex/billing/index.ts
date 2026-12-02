@@ -1,4 +1,5 @@
 import { StripeSubscriptions } from "@convex-dev/stripe";
+
 import { components } from "../_generated/api";
 import { STRIPE_API_VERSION } from "./constants";
 

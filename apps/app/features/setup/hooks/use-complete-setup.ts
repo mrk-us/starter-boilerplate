@@ -5,7 +5,7 @@ import { api } from "@repo/backend/convex/_generated/api";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
-export function useCompleteSetup() {
+export const useCompleteSetup = () => {
   const router = useRouter();
   const convexAction = useConvexAction(api.users.actions.completeSetup);
 
@@ -23,4 +23,4 @@ export function useCompleteSetup() {
     isPending,
     isSuccess,
   };
-}
+};

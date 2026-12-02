@@ -3,11 +3,13 @@ import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
 import { ConvexProvider } from "convex/react";
+
 import { ErrorPage } from "@/features/shared/components/error-page";
 import { NotFoundPage } from "@/features/shared/components/not-found-page";
+
 import { routeTree } from "./routeTree.gen";
 
-export function getRouter() {
+export const getRouter = () => {
   const convexUrl = import.meta.env.VITE_CONVEX_URL;
 
   if (!convexUrl) {
@@ -47,7 +49,7 @@ export function getRouter() {
   setupRouterSsrQueryIntegration({ queryClient, router });
 
   return router;
-}
+};
 
 declare module "@tanstack/react-router" {
   interface Register {

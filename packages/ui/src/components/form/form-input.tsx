@@ -1,7 +1,9 @@
 import { Input } from "@repo/ui/components/input";
 import type { ComponentProps } from "react";
-import { FormBase, type FormControlProps } from "./form-base";
-import { useFieldContext } from "./hooks";
+
+import { useFieldContext } from "./context";
+import { FormBase } from "./form-base";
+import type { FormControlProps } from "./form-base";
 
 type FormInputProps = FormControlProps &
   Omit<
@@ -15,7 +17,7 @@ type FormInputProps = FormControlProps &
     | "aria-invalid"
   >;
 
-export function FormInput(props: FormInputProps) {
+export const FormInput = (props: FormInputProps) => {
   const field = useFieldContext<string>();
   const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
   const { label, hideLabel, description, ...inputProps } = props;
@@ -34,4 +36,4 @@ export function FormInput(props: FormInputProps) {
       />
     </FormBase>
   );
-}
+};

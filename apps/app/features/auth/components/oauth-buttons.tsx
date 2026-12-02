@@ -5,13 +5,14 @@ import { FormErrorContent } from "@repo/ui/components/form/form-errors";
 import { IconBrandGoogle } from "@tabler/icons-react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
+
 import {
   getReturnPath,
   getSignInDestination,
 } from "@/features/auth/return-path";
 import { getGoogleOAuthAuthorizationUrl } from "@/features/auth/server";
 
-export function OAuthButtons({ callbackError }: { callbackError?: string }) {
+export const OAuthButtons = ({ callbackError }: { callbackError?: string }) => {
   const searchParams = useSearchParams();
   const [error, setError] = useState<string | undefined>();
   const [isPending, startTransition] = useTransition();
@@ -19,6 +20,7 @@ export function OAuthButtons({ callbackError }: { callbackError?: string }) {
   // Screen readers skip an alert that is already in the page when it loads, so
   // the callback error is added after hydration rather than rendered on the server.
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect, react/no-deriving-state-in-effects -- deriving the error during render would put the alert in the server HTML, where screen readers skip it.
     setError(callbackError);
   }, [callbackError]);
 
@@ -50,10 +52,10 @@ export function OAuthButtons({ callbackError }: { callbackError?: string }) {
         onClick={handleOAuth}
         type="button"
       >
-        <IconBrandGoogle className="size-4 fill-primary-foreground/25 stroke-none" />
+        <IconBrandGoogle className="fill-primary-foreground/25 size-4 stroke-none" />
         Continue with Google
       </Button>
       <FormErrorContent errors={error} />
     </div>
   );
-}
+};

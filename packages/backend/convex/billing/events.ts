@@ -1,4 +1,5 @@
 import type { StripeEventHandlers } from "@convex-dev/stripe";
+
 import { internal } from "../_generated/api";
 import { STRIPE_PRICE_LOOKUP_KEY } from "./constants";
 
@@ -70,10 +71,10 @@ export const stripeEventHandlers: StripeEventHandlers = {
 /**
  * Called for ALL Stripe events - useful for logging/analytics
  */
-export function onStripeEvent(
+export const onStripeEvent = (
   _ctx: unknown,
   event: { type: string }
-): Promise<void> {
+): Promise<void> => {
   console.log("Stripe event received:", event.type);
   return Promise.resolve();
-}
+};

@@ -1,7 +1,9 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { type ReactNode, useEffect } from "react";
+import { useEffect } from "react";
+import type { ReactNode } from "react";
+
 import { useReloadOnLostSession } from "@/features/auth/hooks/use-reload-on-lost-session";
 import { SectionSpinner } from "@/features/shared/components/section-spinner";
 import { useCurrentUser } from "@/features/user/hooks";
@@ -12,7 +14,7 @@ import { isPublicPath, isSetupPath } from "@/lib/routes";
  * - Provides Convex auth boundary
  * - Redirects users who haven't completed setup to /setup
  */
-export function AuthProvider({ children }: { children: ReactNode }) {
+export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const router = useRouter();
   const pathname = usePathname();
   const { user, isLoading, isAuthenticated } = useCurrentUser();
@@ -37,7 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Auth pages render immediately
   if (isAuthPage) {
-    return <>{children}</>;
+    return children;
   }
 
   // Wait for auth to resolve
@@ -60,5 +62,5 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return null;
   }
 
-  return <>{children}</>;
-}
+  return children;
+};

@@ -1,16 +1,17 @@
 import { useState } from "react";
+
 import { useEventListener } from "./use-event-listener";
 
-export function useKeyPress(targetKey: string) {
+export const useKeyPress = (targetKey: string) => {
   // State for keeping track of whether key is pressed
   const [keyPressed, setKeyPressed] = useState(false);
 
   // If pressed key is our target key then set to true
-  function downHandler(event: KeyboardEvent) {
+  const downHandler = (event: KeyboardEvent) => {
     if (event.key === targetKey) {
       setKeyPressed(true);
     }
-  }
+  };
 
   // If released key is our target key then set to false
   const upHandler = (event: KeyboardEvent) => {
@@ -24,4 +25,4 @@ export function useKeyPress(targetKey: string) {
   useEventListener<KeyboardEvent>("keyup", upHandler);
 
   return keyPressed;
-}
+};

@@ -14,7 +14,7 @@ const LOST_SESSION_GRACE_MS = 15_000;
  * return path. Going to /sign-in directly would not work, because the server
  * sends a session that it still accepts back to the home page.
  */
-export function useReloadOnLostSession() {
+export const useReloadOnLostSession = () => {
   const { isAuthenticated, isLoading } = useConvexAuth();
   const wasAuthenticated = useRef(false);
 
@@ -37,4 +37,4 @@ export function useReloadOnLostSession() {
 
     return () => clearTimeout(timer);
   }, [isAuthenticated, isLoading]);
-}
+};

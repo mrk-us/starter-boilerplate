@@ -4,6 +4,7 @@ import { getErrorMessage, tryCatch } from "@repo/shared";
 import { createServerFn } from "@tanstack/react-start";
 import { getConfig, sessionEncryption } from "@workos/authkit-session";
 import { getAuthkit } from "@workos/authkit-tanstack-react-start";
+
 import { getClientProof } from "./client-proof.server";
 import { convexHttpClient, syncUserToDb } from "./user-sync.server";
 

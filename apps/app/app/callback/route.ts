@@ -1,11 +1,12 @@
 import { handleAuth } from "@workos-inc/authkit-nextjs";
 import type { NextRequest } from "next/server";
+
 import { getReturnPath } from "@/features/auth/return-path";
 import { syncUserToDb } from "@/features/auth/server";
 
 const redirectUri = process.env.NEXT_PUBLIC_WORKOS_REDIRECT_URI;
 
-export async function GET(request: NextRequest) {
+export const GET = async (request: NextRequest) => {
   let returnPath: string | undefined;
   const response = await handleAuth({
     // Behind a proxy, request.url is the internal address. WorkOS sends the
@@ -32,4 +33,4 @@ export async function GET(request: NextRequest) {
   }
 
   return response;
-}
+};

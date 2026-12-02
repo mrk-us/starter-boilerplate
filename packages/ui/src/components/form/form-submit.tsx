@@ -1,5 +1,6 @@
 import { Button } from "@repo/ui/components/button";
-import { useFormContext } from "./hooks";
+
+import { useFormContext } from "./context";
 
 export type FormSubmitProps = {
   label: string;
@@ -11,12 +12,12 @@ export type FormSubmitProps = {
   "type" | "disabled" | "children" | "pending"
 >;
 
-export function FormSubmit({
+export const FormSubmit = ({
   label,
   isPending = false,
   hasChanged,
   ...buttonProps
-}: FormSubmitProps) {
+}: FormSubmitProps) => {
   const form = useFormContext();
 
   const formApi = form as {
@@ -76,4 +77,4 @@ export function FormSubmit({
       }}
     </Subscribe>
   );
-}
+};

@@ -1,4 +1,5 @@
 import { ConvexError } from "convex/values";
+
 import { internal } from "../_generated/api";
 import { ERROR_CODE } from "../errors/constants";
 import { authKit } from "./index";
@@ -28,7 +29,7 @@ export const { authKitEvent } = authKit.events({
    * Invitation created (placeholder for future implementation)
    */
   "invitation.created": async (_ctx, _event) => {
-    // TODO: Implement invitation email
+    // Invitation emails are not sent yet.
   },
 
   /**
@@ -51,7 +52,7 @@ export const { authKitEvent } = authKit.events({
    * Session created
    */
   "session.created": async (_ctx, _event) => {
-    // TODO: Implement session creation
+    // Sessions are not recorded yet.
   },
   /**
    * User created - backup sync to local db

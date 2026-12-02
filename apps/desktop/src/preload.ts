@@ -1,9 +1,8 @@
 import {
   DESKTOP_BRIDGE_VERSION,
-  type DesktopBridge,
   DesktopIpcChannels,
-  type DesktopPlatform,
 } from "@repo/shared/desktop";
+import type { DesktopBridge, DesktopPlatform } from "@repo/shared/desktop";
 import { contextBridge, ipcRenderer } from "electron";
 
 const bridge: DesktopBridge = {

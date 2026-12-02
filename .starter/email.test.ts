@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+
 import { convexTest } from "convex-test";
+
 import { internal } from "../packages/backend/convex/_generated/api";
 import { getOAuthSignInHint } from "../packages/backend/convex/auth/oauth";
 import schema from "../packages/backend/convex/schema";
@@ -28,7 +30,7 @@ beforeAll(() => {
 afterAll(() => {
   for (const [key, value] of Object.entries(originalEnvironment)) {
     if (value === undefined) {
-      delete process.env[key];
+      Reflect.deleteProperty(process.env, key);
     } else {
       process.env[key] = value;
     }

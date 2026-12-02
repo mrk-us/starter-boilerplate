@@ -4,7 +4,7 @@ import { getErrorMessage } from "@repo/shared";
 import { useMutation } from "@tanstack/react-query";
 import { useAuth } from "@workos/authkit-tanstack-react-start/client";
 
-export function useDeleteAccount() {
+export const useDeleteAccount = () => {
   const { signOut } = useAuth();
 
   const deleteUser = useConvexAction(api.users.actions.deleteUser);
@@ -30,4 +30,4 @@ export function useDeleteAccount() {
     isPending,
     isSuccess,
   };
-}
+};

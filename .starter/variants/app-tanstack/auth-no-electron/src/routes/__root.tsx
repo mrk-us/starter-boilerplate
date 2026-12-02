@@ -9,8 +9,24 @@ import {
 } from "@tanstack/react-router";
 import { getAuth } from "@workos/authkit-tanstack-react-start";
 import type { ConvexReactClient } from "convex/react";
+
 import { ThemeProvider } from "@/features/shared/providers/theme";
+
 import appCssUrl from "@/styles/app.css?url";
+
+const RootComponent = () => (
+  <html className="font-sans antialiased" lang="en" suppressHydrationWarning>
+    <head>
+      <HeadContent />
+    </head>
+    <body>
+      <ThemeProvider>
+        <Outlet />
+      </ThemeProvider>
+      <Scripts />
+    </body>
+  </html>
+);
 
 export const Route = createRootRouteWithContext<{
   convexClient: ConvexReactClient;
@@ -45,19 +61,3 @@ export const Route = createRootRouteWithContext<{
     ],
   }),
 });
-
-function RootComponent() {
-  return (
-    <html className="font-sans antialiased" lang="en" suppressHydrationWarning>
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        <ThemeProvider>
-          <Outlet />
-        </ThemeProvider>
-        <Scripts />
-      </body>
-    </html>
-  );
-}

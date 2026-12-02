@@ -1,4 +1,5 @@
 import path from "node:path";
+
 import { DesktopIpcChannels } from "@repo/shared/desktop";
 import {
   app,
@@ -9,8 +10,9 @@ import {
   nativeTheme,
   session,
   shell,
-  type WebContents,
 } from "electron";
+import type { WebContents } from "electron";
+
 import { ALLOWED_NAVIGATION_HOSTS } from "./navigation-hosts";
 
 /** Replaced at build time by `electron.vite.config.ts`. */
@@ -77,7 +79,9 @@ const openExternal = async (value: string): Promise<void> => {
 
 /** Best-effort hand-off to the browser; a blocked scheme is simply dropped. */
 const openExternalSafely = (value: string): Promise<void> =>
-  openExternal(value).catch(() => undefined);
+  openExternal(value).catch(() => {
+    // Dropped on purpose: there is nothing to show for a hand-off that failed.
+  });
 
 const editContextMenu = Menu.buildFromTemplate([
   { role: "undo" },
@@ -235,6 +239,7 @@ const isPermissionGranted = (permission: string, url: string): boolean =>
 const registerPermissionHandlers = (): void => {
   session.defaultSession.setPermissionRequestHandler(
     (_contents, permission, callback, { requestingUrl }) => {
+      // oxlint-disable-next-line promise/prefer-await-to-callbacks -- Electron's permission request handler answers through this callback.
       callback(isPermissionGranted(permission, requestingUrl));
     }
   );
@@ -252,7 +257,8 @@ if (app.requestSingleInstanceLock()) {
     applyContentsPolicy(contents);
   });
 
-  app.whenReady().then(() => {
+  const startWhenReady = async () => {
+    await app.whenReady();
     registerPermissionHandlers();
     registerIpcHandlers();
     createWindow();
@@ -262,7 +268,8 @@ if (app.requestSingleInstanceLock()) {
         createWindow();
       }
     });
-  });
+  };
+  startWhenReady();
 
   app.on("window-all-closed", () => {
     if (process.platform !== "darwin") {

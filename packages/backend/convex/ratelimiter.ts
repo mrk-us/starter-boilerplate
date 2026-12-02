@@ -1,7 +1,8 @@
 import { DAY, HOUR, MINUTE, RateLimiter } from "@convex-dev/rate-limiter";
+
 import { components } from "./_generated/api";
 
-// TODO: Lower rates for prod
+// These rates suit development and are meant to be lowered for production.
 export const rateLimiter = new RateLimiter(components.rateLimiter, {
   /*
    * Auth emails: 10 per hour per recipient, for verification and password reset

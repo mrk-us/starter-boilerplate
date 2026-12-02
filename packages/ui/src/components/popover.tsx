@@ -2,17 +2,18 @@
 
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { cn } from "@repo/ui/lib/utils";
-import { type ComponentProps, useRef } from "react";
+import { useRef } from "react";
+import type { ComponentProps } from "react";
 
-function Popover({ ...props }: PopoverPrimitive.Root.Props) {
-  return <PopoverPrimitive.Root data-slot="popover" {...props} />;
-}
+const Popover = ({ ...props }: PopoverPrimitive.Root.Props) => (
+  <PopoverPrimitive.Root data-slot="popover" {...props} />
+);
 
-function PopoverTrigger({
+const PopoverTrigger = ({
   onMouseDown,
   onClick,
   ...props
-}: PopoverPrimitive.Trigger.Props) {
+}: PopoverPrimitive.Trigger.Props) => {
   const triggeredRef = useRef<boolean>(false);
 
   return (
@@ -42,9 +43,9 @@ function PopoverTrigger({
       {...props}
     />
   );
-}
+};
 
-function PopoverContent({
+const PopoverContent = ({
   className,
   align = "center",
   alignOffset = 0,
@@ -55,81 +56,74 @@ function PopoverContent({
   Pick<
     PopoverPrimitive.Positioner.Props,
     "align" | "alignOffset" | "side" | "sideOffset"
-  >) {
-  return (
-    <PopoverPrimitive.Portal>
-      <PopoverPrimitive.Positioner
-        align={align}
-        alignOffset={alignOffset}
-        className="isolate z-50"
-        side={side}
-        sideOffset={sideOffset}
-      >
-        <PopoverPrimitive.Popup
-          className={cn(
-            "data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:fade-in-0 data-open:zoom-in-95 data-closed:fade-out-0 data-closed:zoom-out-95 z-50 flex w-72 origin-(--transform-origin) flex-col gap-4 rounded-lg bg-popover p-2.5 text-popover-foreground text-xs shadow-md outline-hidden ring-1 ring-foreground/10 duration-100 data-closed:animate-out data-open:animate-in",
-            className
-          )}
-          data-slot="popover-content"
-          {...props}
-        />
-      </PopoverPrimitive.Positioner>
-    </PopoverPrimitive.Portal>
-  );
-}
+  >) => (
+  <PopoverPrimitive.Portal>
+    <PopoverPrimitive.Positioner
+      align={align}
+      alignOffset={alignOffset}
+      className="isolate z-50"
+      side={side}
+      sideOffset={sideOffset}
+    >
+      <PopoverPrimitive.Popup
+        className={cn(
+          "data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:fade-in-0 data-open:zoom-in-95 data-closed:fade-out-0 data-closed:zoom-out-95 bg-popover text-popover-foreground ring-foreground/10 data-closed:animate-out data-open:animate-in z-50 flex w-72 origin-(--transform-origin) flex-col gap-4 rounded-lg p-2.5 text-xs shadow-md ring-1 outline-hidden duration-100",
+          className
+        )}
+        data-slot="popover-content"
+        {...props}
+      />
+    </PopoverPrimitive.Positioner>
+  </PopoverPrimitive.Portal>
+);
 
-function PopoverHeader({ className, ...props }: ComponentProps<"div">) {
-  return (
-    <div
-      className={cn("flex flex-col gap-1 text-xs", className)}
-      data-slot="popover-header"
-      {...props}
-    />
-  );
-}
+const PopoverHeader = ({ className, ...props }: ComponentProps<"div">) => (
+  <div
+    className={cn("flex flex-col gap-1 text-xs", className)}
+    data-slot="popover-header"
+    {...props}
+  />
+);
 
-function PopoverTitle({ className, ...props }: PopoverPrimitive.Title.Props) {
-  return (
-    <PopoverPrimitive.Title
-      className={cn("font-medium text-sm", className)}
-      data-slot="popover-title"
-      {...props}
-    />
-  );
-}
-
-function PopoverDescription({
+const PopoverTitle = ({
   className,
   ...props
-}: PopoverPrimitive.Description.Props) {
-  return (
-    <PopoverPrimitive.Description
-      className={cn("text-muted-foreground", className)}
-      data-slot="popover-description"
-      {...props}
-    />
-  );
-}
+}: PopoverPrimitive.Title.Props) => (
+  <PopoverPrimitive.Title
+    className={cn("text-sm font-medium", className)}
+    data-slot="popover-title"
+    {...props}
+  />
+);
 
-function PopoverFooter({
+const PopoverDescription = ({
+  className,
+  ...props
+}: PopoverPrimitive.Description.Props) => (
+  <PopoverPrimitive.Description
+    className={cn("text-muted-foreground", className)}
+    data-slot="popover-description"
+    {...props}
+  />
+);
+
+const PopoverFooter = ({
   className,
   children,
   ...props
-}: ComponentProps<"div">) {
-  return (
-    <div
-      className={cn("flex gap-2 *:flex-1 sm:flex-row", className)}
-      data-slot="popover-footer"
-      {...props}
-    >
-      {children}
-    </div>
-  );
-}
+}: ComponentProps<"div">) => (
+  <div
+    className={cn("flex gap-2 *:flex-1 sm:flex-row", className)}
+    data-slot="popover-footer"
+    {...props}
+  >
+    {children}
+  </div>
+);
 
-function PopoverClose({ ...props }: PopoverPrimitive.Close.Props) {
-  return <PopoverPrimitive.Close data-slot="popover-close" {...props} />;
-}
+const PopoverClose = ({ ...props }: PopoverPrimitive.Close.Props) => (
+  <PopoverPrimitive.Close data-slot="popover-close" {...props} />
+);
 
 export {
   Popover,

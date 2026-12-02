@@ -6,9 +6,10 @@ import {
 import { Button } from "@repo/ui/components/button";
 import { Link } from "@tanstack/react-router";
 import { useAuth } from "@workos/authkit-tanstack-react-start/client";
+
 import { useCurrentUser } from "@/features/user/hooks";
 
-export function UserMenu() {
+export const UserMenu = () => {
   const { signOut } = useAuth();
   const { user } = useCurrentUser();
 
@@ -17,7 +18,7 @@ export function UserMenu() {
   }
 
   return (
-    <div className="flex w-full items-center justify-between gap-2 p-4 electron:[app-region:drag] electron:[&_a,&_button]:[app-region:no-drag]">
+    <div className="electron:[app-region:drag] electron:[&_a,&_button]:[app-region:no-drag] flex w-full items-center justify-between gap-2 p-4">
       <div className="flex items-center gap-2 text-sm">
         <Link to="/">Dashboard</Link>
         <Link to="/account">Account</Link>
@@ -38,4 +39,4 @@ export function UserMenu() {
       </div>
     </div>
   );
-}
+};

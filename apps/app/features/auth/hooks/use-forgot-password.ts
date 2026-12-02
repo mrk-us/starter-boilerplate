@@ -2,13 +2,14 @@
 
 import { getErrorMessage } from "@repo/shared";
 import { useMutation } from "@tanstack/react-query";
+
 import { requestPasswordReset } from "@/features/auth/server";
 
 interface ForgotPasswordData {
   email: string;
 }
 
-export function useForgotPassword() {
+export const useForgotPassword = () => {
   const { mutateAsync, isPending, error, isSuccess } = useMutation({
     mutationFn: async (data: ForgotPasswordData) => {
       const result = await requestPasswordReset(data.email);
@@ -27,4 +28,4 @@ export function useForgotPassword() {
     isPending,
     isSuccess,
   };
-}
+};

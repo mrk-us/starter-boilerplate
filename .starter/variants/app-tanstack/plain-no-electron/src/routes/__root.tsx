@@ -5,8 +5,24 @@ import {
   Outlet,
   Scripts,
 } from "@tanstack/react-router";
+
 import { ThemeProvider } from "@/features/shared/providers/theme";
+
 import appCssUrl from "@/styles/app.css?url";
+
+const RootComponent = () => (
+  <html className="font-sans antialiased" lang="en" suppressHydrationWarning>
+    <head>
+      <HeadContent />
+    </head>
+    <body>
+      <ThemeProvider>
+        <Outlet />
+      </ThemeProvider>
+      <Scripts />
+    </body>
+  </html>
+);
 
 export const Route = createRootRoute({
   component: RootComponent,
@@ -23,19 +39,3 @@ export const Route = createRootRoute({
     ],
   }),
 });
-
-function RootComponent() {
-  return (
-    <html className="font-sans antialiased" lang="en" suppressHydrationWarning>
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        <ThemeProvider>
-          <Outlet />
-        </ThemeProvider>
-        <Scripts />
-      </body>
-    </html>
-  );
-}

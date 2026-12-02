@@ -39,10 +39,10 @@ export default function PasswordResetEmail({ url }: { url: string }) {
         <Body className="font-sans">
           <Container className="mx-auto px-0 py-5">
             <Section className="mt-0">
-              <Heading className="mx-0 mb-8 p-0 font-medium text-[20px] text-primary">
+              <Heading className="text-primary mx-0 mb-8 p-0 text-[20px] font-medium">
                 Reset your password
               </Heading>
-              <Text className="text-[16px] text-secondary">
+              <Text className="text-secondary text-[16px]">
                 We received a request to reset your password. Click the link
                 below to choose a new password.
               </Text>
@@ -50,7 +50,7 @@ export default function PasswordResetEmail({ url }: { url: string }) {
 
             <Section className="mt-4">
               <Link
-                className="inline-block rounded-lg bg-primary px-6 py-3 font-medium text-[16px] text-white no-underline"
+                className="bg-primary inline-block rounded-lg px-6 py-3 text-[16px] font-medium text-white no-underline"
                 href={url}
               >
                 Reset Password
@@ -58,18 +58,18 @@ export default function PasswordResetEmail({ url }: { url: string }) {
             </Section>
 
             <Section className="mt-6">
-              <Text className="m-0 text-[16px] text-secondary">
+              <Text className="text-secondary m-0 text-[16px]">
                 This link will expire in 24 hours.
               </Text>
-              <Text className="mt-4 text-[14px] text-secondary/70">
-                If you didn't request a password reset, you can safely ignore
-                this email. Your password will not be changed.
+              <Text className="text-secondary/70 mt-4 text-[14px]">
+                If you didn&apos;t request a password reset, you can safely
+                ignore this email. Your password will not be changed.
               </Text>
             </Section>
 
             <Section className="mt-4">
-              <Text className="m-0 text-[16px] text-secondary">Thanks,</Text>
-              <Text className="m-0 text-[16px] text-secondary">{APP_NAME}</Text>
+              <Text className="text-secondary m-0 text-[16px]">Thanks,</Text>
+              <Text className="text-secondary m-0 text-[16px]">{APP_NAME}</Text>
             </Section>
           </Container>
         </Body>

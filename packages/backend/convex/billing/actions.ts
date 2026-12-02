@@ -3,7 +3,8 @@
 import { APP_URL } from "@repo/config";
 import { tryCatch } from "@repo/shared";
 import { ConvexError, v } from "convex/values";
-import Stripe from "stripe";
+import { Stripe } from "stripe";
+
 import { components, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { ActionCtx } from "../_generated/server";
@@ -22,7 +23,7 @@ import { stripe } from "./index";
 /**
  * Get Stripe client for direct API calls
  */
-function getStripeClient() {
+const getStripeClient = () => {
   const secretKey = process.env.STRIPE_SECRET_KEY;
   if (!secretKey) {
     throw new ConvexError({
@@ -31,12 +32,12 @@ function getStripeClient() {
     });
   }
   return new Stripe(secretKey, { apiVersion: STRIPE_API_VERSION });
-}
+};
 
 /**
  * Look up a Stripe price by its lookup key
  */
-async function getPriceIdByLookupKey(lookupKey: string): Promise<string> {
+const getPriceIdByLookupKey = async (lookupKey: string): Promise<string> => {
   const stripeClient = getStripeClient();
   const prices = await stripeClient.prices.list({
     active: true,
@@ -53,21 +54,21 @@ async function getPriceIdByLookupKey(lookupKey: string): Promise<string> {
   }
 
   return price.id;
-}
+};
 
 /**
  * Get or create a Stripe customer with caching.
  * Uses cached stripeCustomerId when available, otherwise looks up/creates and caches.
  * Customers are matched by user ID only. An email match is not proof of ownership.
  */
-async function getOrCreateStripeCustomerWithCache(
+const getOrCreateStripeCustomerWithCache = async (
   ctx: ActionCtx,
   userInfo: {
     _id: Id<"users">;
     email: string;
     stripeCustomerId?: string | null;
   }
-): Promise<string> {
+): Promise<string> => {
   // Use cached customer ID if available
   if (userInfo.stripeCustomerId) {
     return userInfo.stripeCustomerId;
@@ -78,15 +79,16 @@ async function getOrCreateStripeCustomerWithCache(
     { userId: userInfo._id }
   );
 
+  const createCustomer = async () => {
+    const createdCustomer = await stripe.createCustomer(ctx, {
+      email: userInfo.email,
+      idempotencyKey: userInfo._id,
+      metadata: { userId: userInfo._id },
+    });
+    return createdCustomer.customerId;
+  };
   const customerId =
-    existingCustomer?.stripeCustomerId ??
-    (
-      await stripe.createCustomer(ctx, {
-        email: userInfo.email,
-        idempotencyKey: userInfo._id,
-        metadata: { userId: userInfo._id },
-      })
-    ).customerId;
+    existingCustomer?.stripeCustomerId ?? (await createCustomer());
 
   // Cache the customer ID on the user record for future calls
   await ctx.runMutation(internal.billing.mutations.updateStripeCustomerId, {
@@ -95,13 +97,13 @@ async function getOrCreateStripeCustomerWithCache(
   });
 
   return customerId;
-}
+};
 
 /**
  * List the customer's subscriptions directly from Stripe.
  * Component rows depend on webhook delivery, so they can be late or missing.
  */
-async function listStripeSubscriptions(customerId: string) {
+const listStripeSubscriptions = async (customerId: string) => {
   const subscriptions = await getStripeClient().subscriptions.list({
     customer: customerId,
     limit: 100,
@@ -109,21 +111,20 @@ async function listStripeSubscriptions(customerId: string) {
   });
 
   return subscriptions.data;
-}
+};
 
-function canStillCharge(subscription: Stripe.Subscription) {
-  return !ENDED_SUBSCRIPTION_STATUSES.includes(subscription.status);
-}
+const canStillCharge = (subscription: Stripe.Subscription) =>
+  !ENDED_SUBSCRIPTION_STATUSES.includes(subscription.status);
 
 /**
  * Save subscriptions read from Stripe in the component's table, with the same
  * values as the webhook. The first mutation inserts a missing row and the second
  * updates an existing row.
  */
-async function saveSubscriptions(
+const saveSubscriptions = async (
   ctx: ActionCtx,
   subscriptions: Stripe.Subscription[]
-) {
+) => {
   await Promise.all(
     subscriptions.map(async (subscription) => {
       const [item] = subscription.items.data;
@@ -151,13 +152,13 @@ async function saveSubscriptions(
       );
     })
   );
-}
+};
 
 /**
  * Expire the customer's open Checkout sessions, so that an older tab cannot
  * complete a second subscription.
  */
-async function expireOpenCheckoutSessions(customerId: string) {
+const expireOpenCheckoutSessions = async (customerId: string) => {
   const stripeClient = getStripeClient();
   const sessions = await stripeClient.checkout.sessions.list({
     customer: customerId,
@@ -170,16 +171,16 @@ async function expireOpenCheckoutSessions(customerId: string) {
       stripeClient.checkout.sessions.expire(session.id)
     )
   );
-}
+};
 
 /**
  * Cancel every subscription of the user that can still charge them.
  * Throws when a cancellation fails, so that account deletion stops and the user
  * is not charged without an account.
  */
-export async function cancelUserSubscriptions(
+export const cancelUserSubscriptions = async (
   stripeCustomerId: string | undefined
-): Promise<void> {
+): Promise<void> => {
   if (!stripeCustomerId) {
     return;
   }
@@ -208,7 +209,7 @@ export async function cancelUserSubscriptions(
         "We could not cancel your subscription, so your account was not deleted. Try again.",
     });
   }
-}
+};
 
 /**
  * Generate checkout link for a subscription
@@ -355,18 +356,16 @@ export const cancelCurrentSubscription = action({
 
     // Cancel the subscription
     const stripeClient = getStripeClient();
-    if (args.cancelImmediately) {
-      // Immediately cancel and revoke access
-      await stripeClient.subscriptions.cancel(
-        activeSubscription.stripeSubscriptionId
-      );
-    } else {
-      // Cancel at period end (user keeps access until billing period ends)
-      await stripeClient.subscriptions.update(
-        activeSubscription.stripeSubscriptionId,
-        { cancel_at_period_end: true }
-      );
-    }
+    // Immediate cancellation revokes access now; otherwise the user keeps
+    // access until the billing period ends
+    await (args.cancelImmediately
+      ? stripeClient.subscriptions.cancel(
+          activeSubscription.stripeSubscriptionId
+        )
+      : stripeClient.subscriptions.update(
+          activeSubscription.stripeSubscriptionId,
+          { cancel_at_period_end: true }
+        ));
 
     return null;
   },

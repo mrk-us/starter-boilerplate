@@ -13,12 +13,13 @@ import {
   Button,
 } from "@repo/ui/components";
 import { useState } from "react";
+
 import {
   useCancelSubscription,
   useSubscription,
 } from "@/features/billing/hooks";
 
-export function CancelSubscription() {
+export const CancelSubscription = () => {
   const { plan, cancelAtPeriodEnd, isLoading } = useSubscription();
   const { cancel, isPending, error } = useCancelSubscription();
   const [open, setOpen] = useState(false);
@@ -42,7 +43,7 @@ export function CancelSubscription() {
   };
 
   return (
-    <div className="mt-6 border-border border-t pt-6">
+    <div className="border-border mt-6 border-t pt-6">
       <AlertDialog onOpenChange={setOpen} open={open}>
         <AlertDialogTrigger render={<Button size="sm" variant="destructive" />}>
           Cancel Subscription
@@ -71,4 +72,4 @@ export function CancelSubscription() {
       </AlertDialog>
     </div>
   );
-}
+};

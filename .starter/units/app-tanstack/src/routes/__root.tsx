@@ -9,9 +9,11 @@ import {
 } from "@tanstack/react-router";
 import { getAuth } from "@workos/authkit-tanstack-react-start";
 import type { ConvexReactClient } from "convex/react";
+
 import { DesktopClassSync } from "@/features/shared/components/desktop-class-sync";
 import { ElectronWindow } from "@/features/shared/components/electron-window";
 import { ThemeProvider } from "@/features/shared/providers/theme";
+
 import appCssUrl from "@/styles/app.css?url";
 
 /**
@@ -24,6 +26,27 @@ import appCssUrl from "@/styles/app.css?url";
  * it in an effect would let the first paint reserve the wrong titlebar inset.
  */
 const DESKTOP_ROOT_CLASS_SCRIPT = `(function(){var d=window.desktop;if(!d)return;var c=document.documentElement.classList;c.add("electron","electron-"+d.platform);var o=navigator.windowControlsOverlay;if(o&&o.visible)c.add("wco");})();`;
+
+const RootComponent = () => (
+  <html className="font-sans antialiased" lang="en" suppressHydrationWarning>
+    <head>
+      <HeadContent />
+    </head>
+    <body>
+      <script
+        // oxlint-disable-next-line react/no-danger -- static pre-hydration script, no user input
+        dangerouslySetInnerHTML={{ __html: DESKTOP_ROOT_CLASS_SCRIPT }}
+      />
+      <DesktopClassSync />
+      <ElectronWindow>
+        <ThemeProvider>
+          <Outlet />
+        </ThemeProvider>
+      </ElectronWindow>
+      <Scripts />
+    </body>
+  </html>
+);
 
 export const Route = createRootRouteWithContext<{
   convexClient: ConvexReactClient;
@@ -58,26 +81,3 @@ export const Route = createRootRouteWithContext<{
     ],
   }),
 });
-
-function RootComponent() {
-  return (
-    <html className="font-sans antialiased" lang="en" suppressHydrationWarning>
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        <script
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: static pre-hydration script, no user input
-          dangerouslySetInnerHTML={{ __html: DESKTOP_ROOT_CLASS_SCRIPT }}
-        />
-        <DesktopClassSync />
-        <ElectronWindow>
-          <ThemeProvider>
-            <Outlet />
-          </ThemeProvider>
-        </ElectronWindow>
-        <Scripts />
-      </body>
-    </html>
-  );
-}

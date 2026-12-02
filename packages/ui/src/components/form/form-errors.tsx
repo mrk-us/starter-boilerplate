@@ -1,6 +1,7 @@
 import { cn } from "@repo/ui/lib/utils";
 import { useMemo } from "react";
-import { useFormContext } from "./hooks";
+
+import { useFormContext } from "./context";
 
 interface FormErrorsProps {
   className?: string;
@@ -10,7 +11,7 @@ interface FormState {
   errorMap: Record<string, unknown>;
 }
 
-export function FormErrors({ className }: FormErrorsProps) {
+export const FormErrors = ({ className }: FormErrorsProps) => {
   const form = useFormContext();
 
   const formApi = form as {
@@ -33,15 +34,15 @@ export function FormErrors({ className }: FormErrorsProps) {
       }}
     </Subscribe>
   );
-}
+};
 
-export function FormErrorContent({
+export const FormErrorContent = ({
   errors,
   className,
 }: {
   errors: unknown;
   className?: string;
-}) {
+}) => {
   const content = useMemo(() => {
     if (!errors) {
       return null;
@@ -82,13 +83,13 @@ export function FormErrorContent({
   return (
     <div
       className={cn(
-        "relative flex flex-row gap-3 rounded-lg bg-destructive/7.5 py-2 pr-3 pl-2 font-medium text-destructive text-xs",
+        "bg-destructive/7.5 text-destructive relative flex flex-row gap-3 rounded-lg py-2 pr-3 pl-2 text-xs font-medium",
         className
       )}
       role="alert"
     >
-      <div className="w-1 shrink-0 self-stretch rounded-full bg-destructive" />
+      <div className="bg-destructive w-1 shrink-0 self-stretch rounded-full" />
       {content}
     </div>
   );
-}
+};

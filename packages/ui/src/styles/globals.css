@@ -226,9 +226,7 @@
   --titlebar-height: env(titlebar-area-height, 36px);
   --titlebar-inset-left: env(titlebar-area-x, 0px);
   --titlebar-inset-right: calc(
-    100vw -
-    env(titlebar-area-width, 100vw) -
-    env(titlebar-area-x, 0px)
+    100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px)
   );
 }
 

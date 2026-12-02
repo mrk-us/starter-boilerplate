@@ -1,5 +1,6 @@
 import { APP_NAME } from "@repo/config";
 import type { Metadata } from "next";
+
 import { ConvexStatus } from "@/features/shared/components/convex-status";
 
 export const metadata: Metadata = {

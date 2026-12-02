@@ -5,13 +5,15 @@ import {
   SelectValue,
 } from "@repo/ui/components/select";
 import type { ReactNode } from "react";
-import { FormBase, type FormControlProps } from "./form-base";
-import { useFieldContext } from "./hooks";
 
-export function FormSelect({
+import { useFieldContext } from "./context";
+import { FormBase } from "./form-base";
+import type { FormControlProps } from "./form-base";
+
+export const FormSelect = ({
   children,
   ...props
-}: FormControlProps & { children: ReactNode }) {
+}: FormControlProps & { children: ReactNode }) => {
   const field = useFieldContext<string>();
   const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
 
@@ -33,4 +35,4 @@ export function FormSelect({
       </Select>
     </FormBase>
   );
-}
+};

@@ -3,18 +3,18 @@
 import { SUBSCRIPTION_PLAN } from "@repo/backend/convex/billing/constants";
 import { Label, Switch } from "@repo/ui/components";
 import { useState } from "react";
-import {
-  CancelSubscription,
-  CurrentPlan,
-  FreePlanCard,
-  ManageSubscription,
-  ProPlanCard,
-  ResumeSubscription,
-} from "@/features/billing/components";
+
 import { useSubscription } from "@/features/billing/hooks";
 import { SectionSpinner } from "@/features/shared/components/section-spinner";
 
-export function BillingPage() {
+import { CancelSubscription } from "./cancel-subscription";
+import { CurrentPlan } from "./current-plan";
+import { FreePlanCard } from "./free-plan-card";
+import { ManageSubscription } from "./manage-subscription";
+import { ProPlanCard } from "./pro-plan-card";
+import { ResumeSubscription } from "./resume-subscription";
+
+export const BillingPage = () => {
   const { plan, interval, isLoading, status } = useSubscription();
 
   const [isYearly, setIsYearly] = useState(true);
@@ -44,7 +44,7 @@ export function BillingPage() {
   return (
     <main className="mx-auto flex max-w-lg flex-col gap-8 p-6">
       <div>
-        <h1 className="font-medium text-xl">Billing</h1>
+        <h1 className="text-xl font-medium">Billing</h1>
       </div>
 
       {/* Current Plan Section */}
@@ -58,14 +58,14 @@ export function BillingPage() {
 
       {PAYGATE && (
         <section className="space-y-4">
-          <div className="font-medium text-lg">This is a Pro feature</div>
+          <div className="text-lg font-medium">This is a Pro feature</div>
         </section>
       )}
 
       {/* Available Plans Section */}
       <section className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="font-medium text-lg">Plans</h2>
+          <h2 className="text-lg font-medium">Plans</h2>
 
           {!hasSubscription && (
             <div className="flex items-center gap-2">
@@ -100,4 +100,4 @@ export function BillingPage() {
       </section>
     </main>
   );
-}
+};

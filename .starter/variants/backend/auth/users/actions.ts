@@ -2,13 +2,14 @@
 
 import { tryCatch } from "@repo/shared";
 import { ConvexError, v } from "convex/values";
+
 import { internal } from "../_generated/api";
 import { action } from "../_generated/server";
 import { AUTH_ERROR_CODE } from "../auth/constants";
 import { requireAuthId } from "../auth/helpers";
 import { authKit } from "../auth/index";
 import { ERROR_CODE, ERROR_MESSAGE } from "../errors/constants";
-import { rateLimiter } from "../rateLimiter";
+import { rateLimiter } from "../ratelimiter";
 import { userSchema } from "./validation";
 
 /**

@@ -7,11 +7,12 @@ import VerifyEmailEmail from "@repo/email/emails/verify-email";
 import WelcomeEmail from "@repo/email/emails/welcome-email";
 import { tryCatch } from "@repo/shared";
 import { v } from "convex/values";
+
 import { internal } from "../_generated/api";
 import { internalAction } from "../_generated/server";
 import { authKit } from "../auth";
 import { createVerifyToken } from "../auth/proofs";
-import { rateLimiter } from "../rateLimiter";
+import { rateLimiter } from "../ratelimiter";
 import { resend } from "./index";
 
 // Webhook events omit the code and the token, so a failed lookup would lose the
@@ -19,10 +20,10 @@ import { resend } from "./index";
 const LOOKUP_RETRY_DELAYS_MS = [5000, 30_000, 120_000];
 
 // A quoted display name stays valid when APP_NAME contains a comma
-function getFromAddress() {
-  const displayName = APP_NAME.replace(/["\\]/g, "\\$&");
+const getFromAddress = () => {
+  const displayName = APP_NAME.replaceAll(/["\\]/gu, "\\$&");
   return `"${displayName}" <${process.env.RESEND_FROM_EMAIL}>`;
-}
+};
 
 /**
  * Send email verification email (triggered by webhook)

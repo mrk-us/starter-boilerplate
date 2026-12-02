@@ -10,7 +10,7 @@ interface ResendVerificationEmailData {
   token: string;
 }
 
-export function useResendVerificationEmail() {
+export const useResendVerificationEmail = () => {
   const resendUserVerificationEmail = useConvexAction(
     api.auth.actions.resendVerificationEmail
   );
@@ -18,11 +18,6 @@ export function useResendVerificationEmail() {
   const { mutateAsync, isPending, error } = useMutation({
     mutationFn: (data: ResendVerificationEmailData) =>
       resendUserVerificationEmail({ authId: data.authId, token: data.token }),
-    onSuccess: (res) => {
-      if (res.success) {
-        // TODO: Show success message
-      }
-    },
   });
 
   return {
@@ -30,4 +25,4 @@ export function useResendVerificationEmail() {
     isPending,
     resendVerificationEmail: mutateAsync,
   };
-}
+};

@@ -6,10 +6,10 @@ import React from "react";
  * @param options The options for the notification.
  * @returns A function to trigger the notification.
  */
-export function useNotification(
+export const useNotification = (
   title: string,
   options?: NotificationOptions
-): (() => void) | undefined {
+): (() => void) | undefined => {
   const triggerNotification = React.useCallback(() => {
     if (!("Notification" in window)) {
       return;
@@ -29,4 +29,4 @@ export function useNotification(
   }
 
   return triggerNotification;
-}
+};

@@ -16,7 +16,7 @@ export const convexHttpClient = new ConvexHttpClient(convexUrl);
  * Mirrors a freshly authenticated WorkOS user into Convex.
  * Returns true when a new user document was created.
  */
-export async function syncUserToDb(accessToken: string): Promise<boolean> {
+export const syncUserToDb = async (accessToken: string): Promise<boolean> => {
   // A request-specific client prevents concurrent sign-ins sharing tokens.
   const client = new ConvexHttpClient(convexHttpClient.url);
   client.setAuth(accessToken);
@@ -29,4 +29,4 @@ export async function syncUserToDb(accessToken: string): Promise<boolean> {
   const { created } = await client.action(api.auth.actions.syncCurrentUser, {});
 
   return created;
-}
+};

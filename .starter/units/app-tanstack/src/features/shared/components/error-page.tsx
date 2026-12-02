@@ -1,7 +1,7 @@
 import { Button } from "@repo/ui/components/button";
 import { useRouter } from "@tanstack/react-router";
 
-export function ErrorPage() {
+export const ErrorPage = () => {
   const router = useRouter();
 
   return (
@@ -12,4 +12,4 @@ export function ErrorPage() {
       <Button onClick={() => router.invalidate()}>Try again</Button>
     </main>
   );
-}
+};

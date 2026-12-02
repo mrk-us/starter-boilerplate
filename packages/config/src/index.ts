@@ -14,7 +14,7 @@ const runtime = globalThis as {
 };
 const env = runtime.process?.env;
 
-const configuredAppUrl = env?.APP_URL?.replace(/\/$/, "") ?? "";
+const configuredAppUrl = env?.APP_URL?.replace(/\/$/u, "") ?? "";
 
 // Important for emails: if this is empty, links become relative ("/verify-email?..."),
 // and some clients (e.g. Apple Mail) rewrite them to internal schemes like `x-webdoc://`.

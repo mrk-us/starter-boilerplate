@@ -1,92 +1,81 @@
 import { cn } from "@repo/ui/lib/utils";
 import type * as React from "react";
 
-function Card({
+const Card = ({
   className,
   size = "default",
   ...props
-}: React.ComponentProps<"div"> & { size?: "default" | "sm" }) {
-  return (
-    <div
-      className={cn(
-        "group/card corner-superellipse/1.2 flex flex-col gap-(--card-spacing) overflow-hidden rounded-lg bg-card py-(--card-spacing) text-card-foreground text-xs/relaxed ring-1 ring-foreground/10 [--card-spacing:--spacing(4)] has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(3)] *:[img:first-child]:rounded-t-lg *:[img:last-child]:rounded-b-lg",
-        className
-      )}
-      data-size={size}
-      data-slot="card"
-      {...props}
-    />
-  );
-}
+}: React.ComponentProps<"div"> & { size?: "default" | "sm" }) => (
+  <div
+    className={cn(
+      "group/card corner-superellipse/1.2 bg-card text-card-foreground ring-foreground/10 flex flex-col gap-(--card-spacing) overflow-hidden rounded-lg py-(--card-spacing) text-xs/relaxed ring-1 [--card-spacing:--spacing(4)] has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(3)] *:[img:first-child]:rounded-t-lg *:[img:last-child]:rounded-b-lg",
+      className
+    )}
+    data-size={size}
+    data-slot="card"
+    {...props}
+  />
+);
 
-function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      className={cn(
-        "group/card-header @container/card-header grid auto-rows-min items-start gap-1 rounded-t-lg px-(--card-spacing) has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto] [.border-b]:pb-(--card-spacing)",
-        className
-      )}
-      data-slot="card-header"
-      {...props}
-    />
-  );
-}
+const CardHeader = ({ className, ...props }: React.ComponentProps<"div">) => (
+  <div
+    className={cn(
+      "group/card-header @container/card-header grid auto-rows-min items-start gap-1 rounded-t-lg px-(--card-spacing) has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto] [.border-b]:pb-(--card-spacing)",
+      className
+    )}
+    data-slot="card-header"
+    {...props}
+  />
+);
 
-function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      className={cn("font-heading font-medium text-sm", className)}
-      data-slot="card-title"
-      {...props}
-    />
-  );
-}
+const CardTitle = ({ className, ...props }: React.ComponentProps<"div">) => (
+  <div
+    className={cn("font-heading text-sm font-medium", className)}
+    data-slot="card-title"
+    {...props}
+  />
+);
 
-function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      className={cn("text-muted-foreground text-xs/relaxed", className)}
-      data-slot="card-description"
-      {...props}
-    />
-  );
-}
+const CardDescription = ({
+  className,
+  ...props
+}: React.ComponentProps<"div">) => (
+  <div
+    className={cn("text-muted-foreground text-xs/relaxed", className)}
+    data-slot="card-description"
+    {...props}
+  />
+);
 
-function CardAction({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      className={cn(
-        "col-start-2 row-span-2 row-start-1 self-start justify-self-end",
-        className
-      )}
-      data-slot="card-action"
-      {...props}
-    />
-  );
-}
+const CardAction = ({ className, ...props }: React.ComponentProps<"div">) => (
+  <div
+    className={cn(
+      "col-start-2 row-span-2 row-start-1 self-start justify-self-end",
+      className
+    )}
+    data-slot="card-action"
+    {...props}
+  />
+);
 
-function CardContent({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      className={cn("px-(--card-spacing)", className)}
-      data-slot="card-content"
-      {...props}
-    />
-  );
-}
+const CardContent = ({ className, ...props }: React.ComponentProps<"div">) => (
+  <div
+    className={cn("px-(--card-spacing)", className)}
+    data-slot="card-content"
+    {...props}
+  />
+);
 
-function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      className={cn(
-        "flex items-center rounded-b-lg px-(--card-spacing) [.border-t]:pt-(--card-spacing)",
-        className
-      )}
-      data-slot="card-footer"
-      {...props}
-    />
-  );
-}
+const CardFooter = ({ className, ...props }: React.ComponentProps<"div">) => (
+  <div
+    className={cn(
+      "flex items-center rounded-b-lg px-(--card-spacing) [.border-t]:pt-(--card-spacing)",
+      className
+    )}
+    data-slot="card-footer"
+    {...props}
+  />
+);
 
 export {
   Card,

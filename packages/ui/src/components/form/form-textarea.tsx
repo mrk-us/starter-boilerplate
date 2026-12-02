@@ -1,8 +1,10 @@
 import { Textarea } from "@repo/ui/components/textarea";
-import { FormBase, type FormControlProps } from "./form-base";
-import { useFieldContext } from "./hooks";
 
-export function FormTextarea(props: FormControlProps) {
+import { useFieldContext } from "./context";
+import { FormBase } from "./form-base";
+import type { FormControlProps } from "./form-base";
+
+export const FormTextarea = (props: FormControlProps) => {
   const field = useFieldContext<string>();
   const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
 
@@ -19,4 +21,4 @@ export function FormTextarea(props: FormControlProps) {
       />
     </FormBase>
   );
-}
+};

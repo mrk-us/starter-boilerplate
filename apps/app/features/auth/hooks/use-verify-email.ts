@@ -11,7 +11,7 @@ interface VerifyEmailData {
   code: string;
 }
 
-export function useVerifyEmail() {
+export const useVerifyEmail = () => {
   const router = useRouter();
 
   const verifyUserEmail = useConvexAction(api.auth.actions.verifyEmail);
@@ -31,4 +31,4 @@ export function useVerifyEmail() {
     isPending,
     verifyEmail: mutateAsync,
   };
-}
+};

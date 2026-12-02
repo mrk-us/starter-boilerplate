@@ -1,4 +1,6 @@
-import { type AuthFunctions, AuthKit } from "@convex-dev/workos-authkit";
+import { AuthKit } from "@convex-dev/workos-authkit";
+import type { AuthFunctions } from "@convex-dev/workos-authkit";
+
 import { components, internal } from "../_generated/api";
 import type { DataModel } from "../_generated/dataModel";
 

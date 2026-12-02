@@ -13,14 +13,13 @@ interface CheckoutOptions {
  * Get the default checkout success URL.
  * Uses /account/billing/checkout-success for post-checkout subscription verification.
  */
-function getDefaultSuccessUrl(): string {
-  return `${window.location.origin}/account/billing/checkout-success`;
-}
+const getDefaultSuccessUrl = (): string =>
+  `${window.location.origin}/account/billing/checkout-success`;
 
 /**
  * Checkout with Stripe
  */
-export function useCheckout() {
+export const useCheckout = () => {
   const generateCheckoutLink = useConvexAction(
     api.billing.actions.generateCheckoutLink
   );
@@ -46,4 +45,4 @@ export function useCheckout() {
     error: error ? getErrorMessage(error) : null,
     isPending,
   };
-}
+};

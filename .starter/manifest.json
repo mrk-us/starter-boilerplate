@@ -85,7 +85,7 @@
         "packages/backend/convex/crons.ts",
         "packages/backend/convex/emails/**",
         "packages/backend/convex/http.ts",
-        "packages/backend/convex/rateLimiter.ts",
+        "packages/backend/convex/ratelimiter.ts",
         "packages/backend/convex/users/**",
         "packages/email/**"
       ]
@@ -472,7 +472,8 @@
   ],
   "packageDependencies": {
     "root": {
-      "@biomejs/biome": "base",
+      "oxfmt": "base",
+      "oxlint": "base",
       "@repo/typescript-config": "base",
       "convex": "convex",
       "convex-test": "template-tooling",

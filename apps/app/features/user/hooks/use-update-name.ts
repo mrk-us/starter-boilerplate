@@ -4,7 +4,7 @@ import { useConvexAction } from "@convex-dev/react-query";
 import { api } from "@repo/backend/convex/_generated/api";
 import { useMutation } from "@tanstack/react-query";
 
-export function useUpdateName() {
+export const useUpdateName = () => {
   const updateNameAction = useConvexAction(api.users.actions.updateName);
 
   const { mutateAsync, isPending, isError, error, isSuccess, variables } =
@@ -20,4 +20,4 @@ export function useUpdateName() {
     savedName: isSuccess ? variables : null,
     updateName: mutateAsync,
   };
-}
+};

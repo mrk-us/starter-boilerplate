@@ -38,17 +38,17 @@ export default function WelcomeEmail({ name }: { name: string }) {
         <Body className="font-sans">
           <Container className="mx-auto px-0 py-5">
             <Section className="mt-0">
-              <Heading className="mx-0 mb-8 p-0 font-medium text-[20px] text-primary">
+              <Heading className="text-primary mx-0 mb-8 p-0 text-[20px] font-medium">
                 Welcome {name}
               </Heading>
-              <Text className="text-[16px] text-secondary">
+              <Text className="text-secondary text-[16px]">
                 Your account is ready.
               </Text>
             </Section>
 
             <Section className="mt-4">
-              <Text className="m-0 text-[16px] text-secondary">Thanks,</Text>
-              <Text className="m-0 text-[16px] text-secondary">{APP_NAME}</Text>
+              <Text className="text-secondary m-0 text-[16px]">Thanks,</Text>
+              <Text className="text-secondary m-0 text-[16px]">{APP_NAME}</Text>
             </Section>
           </Container>
         </Body>

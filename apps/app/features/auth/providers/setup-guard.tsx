@@ -1,7 +1,9 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { type ReactNode, useEffect } from "react";
+import { useEffect } from "react";
+import type { ReactNode } from "react";
+
 import { SectionSpinner } from "@/features/shared/components/section-spinner";
 import { useCurrentUser } from "@/features/user/hooks";
 import { isPublicPath, isSetupPath } from "@/lib/routes";
@@ -11,7 +13,7 @@ import { isPublicPath, isSetupPath } from "@/lib/routes";
  * Shows full-page spinner while auth/user data loads
  * Redirects to /setup if onboarding not complete (or user not found yet)
  */
-export function SetupGuard({ children }: { children: ReactNode }) {
+export const SetupGuard = ({ children }: { children: ReactNode }) => {
   const { user, isLoading, isAuthenticated } = useCurrentUser();
   const pathname = usePathname();
   const router = useRouter();
@@ -61,5 +63,5 @@ export function SetupGuard({ children }: { children: ReactNode }) {
     return <SectionSpinner />;
   }
 
-  return <>{children}</>;
-}
+  return children;
+};

@@ -1,5 +1,6 @@
 import { APP_NAME } from "@repo/config";
 import { createFileRoute } from "@tanstack/react-router";
+
 import { SignUpForm } from "@/features/auth/components";
 
 export const Route = createFileRoute("/_auth/sign-up")({

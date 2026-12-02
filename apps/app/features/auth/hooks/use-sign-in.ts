@@ -3,6 +3,7 @@
 import { getErrorMessage } from "@repo/shared";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
+
 import {
   getReturnPath,
   getSignInDestination,
@@ -14,7 +15,7 @@ interface SignInData {
   password: string;
 }
 
-export function useSignIn() {
+export const useSignIn = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   // Redirect to the original URL after sign in
@@ -50,4 +51,4 @@ export function useSignIn() {
     isPending,
     signIn: mutateAsync,
   };
-}
+};

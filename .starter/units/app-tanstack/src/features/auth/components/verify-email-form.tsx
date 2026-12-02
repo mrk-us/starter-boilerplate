@@ -4,13 +4,15 @@ import { FieldGroup, Form, FormSubmit, useAppForm } from "@repo/ui/components";
 import { FormErrorContent } from "@repo/ui/components/form/form-errors";
 import { useSearch } from "@tanstack/react-router";
 import { useState } from "react";
-import { AuthCard } from "@/features/auth/components";
+
 import {
   useResendVerificationEmail,
   useVerifyEmail,
 } from "@/features/auth/hooks";
 
-export function VerifyEmailForm() {
+import { AuthCard } from "./auth-card";
+
+export const VerifyEmailForm = () => {
   const { authId, token = "" } = useSearch({ from: "/_auth/verify-email" });
 
   const [resendError, setResendError] = useState<string | undefined>();
@@ -35,7 +37,7 @@ export function VerifyEmailForm() {
     },
   });
 
-  async function handleResendVerificationEmail() {
+  const handleResendVerificationEmail = async () => {
     if (!authId) {
       return;
     }
@@ -53,7 +55,7 @@ export function VerifyEmailForm() {
     }
 
     setResendSent(true);
-  }
+  };
 
   if (!authId) {
     return (
@@ -92,12 +94,12 @@ export function VerifyEmailForm() {
       </button>
 
       {resendSent && (
-        <p className="text-center text-muted-foreground text-xs" role="status">
+        <output className="text-muted-foreground block text-center text-xs">
           We sent a new code. Check your email.
-        </p>
+        </output>
       )}
 
       <FormErrorContent errors={resendError} />
     </AuthCard>
   );
-}
+};
