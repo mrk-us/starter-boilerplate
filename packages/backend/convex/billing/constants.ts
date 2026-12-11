@@ -14,37 +14,6 @@ export const BILLING_ERROR_CODE = {
  */
 export const BILLING_LOCK_DURATION_MS = 10 * 60 * 1000;
 
-/**
- * Statuses that grant Pro access
- */
-export const PRO_SUBSCRIPTION_STATUSES: readonly string[] = [
-  "active",
-  "trialing",
-];
-
-/**
- * Statuses of a subscription that needs a payment. These give no Pro access, but
- * the customer still has the subscription and can fix the payment.
- */
-export const PAYMENT_ISSUE_SUBSCRIPTION_STATUSES: readonly string[] = [
-  "past_due",
-  "paused",
-  "unpaid",
-];
-
-/**
- * Statuses of a subscription that can no longer charge the customer
- */
-export const ENDED_SUBSCRIPTION_STATUSES: readonly string[] = [
-  "canceled",
-  "incomplete_expired",
-];
-
-export const SUBSCRIPTION_PLAN = {
-  FREE: "free",
-  PRO: "pro",
-} as const;
-
 export const SUBSCRIPTION_INTERVAL = {
   MONTH: "month",
   YEAR: "year",

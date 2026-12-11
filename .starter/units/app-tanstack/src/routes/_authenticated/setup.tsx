@@ -8,27 +8,26 @@ import { SectionSpinner } from "@/features/shared/components/section-spinner";
 import { useCurrentUser } from "@/features/user/hooks";
 
 const SetupPage = () => {
-  const { error, isAuthenticated, isLoading, refetch, user } = useCurrentUser();
+  const { refetch, state } = useCurrentUser();
   const navigate = useNavigate();
-  const isSetupComplete = !isLoading && Boolean(user?.setupComplete);
 
   useEffect(() => {
-    if (isSetupComplete) {
+    if (state === "ready") {
       navigate({ replace: true, to: "/" });
     }
-  }, [isSetupComplete, navigate]);
+  }, [navigate, state]);
 
-  if (isLoading || isSetupComplete) {
+  if (state === "loading" || state === "ready") {
     return <SectionSpinner />;
   }
 
-  if (error !== null && user === null) {
+  if (state === "failed") {
     return <ErrorPage onRetry={() => refetch()} />;
   }
 
   // The form can only save with a Convex session. Signing in to Convex again
   // needs a new page load.
-  if (!isAuthenticated) {
+  if (state === "signedOut") {
     return <ErrorPage onRetry={() => window.location.reload()} />;
   }
 

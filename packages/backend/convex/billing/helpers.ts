@@ -2,13 +2,8 @@ import type { GenericQueryCtx } from "convex/server";
 
 import { components } from "../_generated/api";
 import type { DataModel, Id } from "../_generated/dataModel";
-import {
-  PAYMENT_ISSUE_SUBSCRIPTION_STATUSES,
-  PRO_SUBSCRIPTION_STATUSES,
-  STRIPE_PRICE_LOOKUP_KEY,
-  SUBSCRIPTION_INTERVAL,
-  SUBSCRIPTION_PLAN,
-} from "./constants";
+import { STRIPE_PRICE_LOOKUP_KEY, SUBSCRIPTION_INTERVAL } from "./constants";
+import { subscribedState, subscriptionPhase } from "./subscription";
 import type { SubscriptionInterval, UserSubscription } from "./types";
 
 /**
@@ -26,21 +21,11 @@ export const getSubscriptionStatusForUser = async (
 
   // A subscription with Pro access takes priority over one that needs a payment
   const activeSubscription =
-    subscriptions.find((sub) =>
-      PRO_SUBSCRIPTION_STATUSES.includes(sub.status)
-    ) ??
-    subscriptions.find((sub) =>
-      PAYMENT_ISSUE_SUBSCRIPTION_STATUSES.includes(sub.status)
-    );
+    subscriptions.find((sub) => subscriptionPhase(sub.status) === "access") ??
+    subscriptions.find((sub) => subscriptionPhase(sub.status) === "paymentDue");
 
   if (!activeSubscription) {
-    return {
-      cancelAtPeriodEnd: false,
-      currentPeriodEnd: null,
-      interval: null,
-      plan: SUBSCRIPTION_PLAN.FREE,
-      status: null,
-    };
+    return { state: "free" };
   }
 
   // Determine interval and product key from price lookup key in metadata
@@ -61,13 +46,10 @@ export const getSubscriptionStatusForUser = async (
     : null;
 
   return {
-    cancelAtPeriodEnd: activeSubscription.cancelAtPeriodEnd,
     currentPeriodEnd,
     interval,
-    plan: PRO_SUBSCRIPTION_STATUSES.includes(activeSubscription.status)
-      ? SUBSCRIPTION_PLAN.PRO
-      : SUBSCRIPTION_PLAN.FREE,
-    status: activeSubscription.status,
+    state: subscribedState(activeSubscription),
+    stripeStatus: activeSubscription.status,
   };
 };
 
@@ -97,13 +79,13 @@ const createSha256Hash = async (data: string): Promise<string> => {
  */
 export const createSubscriptionHash = (
   subscription: UserSubscription
-): Promise<string> => {
-  const normalized = JSON.stringify({
-    cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
-    currentPeriodEnd: subscription.currentPeriodEnd,
-    interval: subscription.interval,
-    plan: subscription.plan,
-    status: subscription.status,
-  });
-  return createSha256Hash(normalized);
-};
+): Promise<string> =>
+  // The list fixes the order, which `runQuery` does not keep
+  createSha256Hash(
+    JSON.stringify(subscription, [
+      "currentPeriodEnd",
+      "interval",
+      "state",
+      "stripeStatus",
+    ])
+  );

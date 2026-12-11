@@ -8,6 +8,8 @@ import type { buttonVariants } from "@repo/ui/components";
 import { useMutation } from "@tanstack/react-query";
 import type { VariantProps } from "class-variance-authority";
 
+import { useLeavePage } from "@/features/shared/hooks/use-leave-page";
+
 interface CustomerPortalButtonProps {
   children: React.ReactNode;
   className?: string;
@@ -24,6 +26,7 @@ export const CustomerPortalButton = ({
   size = "sm",
   className,
 }: CustomerPortalButtonProps) => {
+  const { isLeaving, leavePage } = useLeavePage();
   const generatePortalUrl = useConvexAction(
     api.billing.actions.generateCustomerPortalUrl
   );
@@ -36,23 +39,25 @@ export const CustomerPortalButton = ({
       // A new tab opened after this request can be blocked as a popup, because
       // the click no longer counts as the trigger. The portal's return link
       // comes back to this page.
-      window.location.assign(result.url);
+      leavePage(result.url);
     },
     onError: (err) => {
       console.error("Failed to open customer portal:", getErrorMessage(err));
     },
   });
 
+  const isBusy = isPending || isLeaving;
+
   return (
     <div className="flex w-full flex-col items-start gap-2">
       <Button
         className={className}
-        disabled={isPending}
+        disabled={isBusy}
         onClick={() => mutate()}
         size={size}
         variant={variant}
       >
-        {isPending ? "Loading..." : children}
+        {isBusy ? "Loading..." : children}
       </Button>
       {error && (
         <p className="text-destructive text-sm" role="alert">

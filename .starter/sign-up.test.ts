@@ -261,7 +261,7 @@ describe("starting sign-up", () => {
 
     expect(accounts).toMatchObject([{ code: CODE, email: EMAIL }]);
     expect(await backend.pendingPasswords()).toMatchObject([
-      { authId: "user_1" },
+      { authId: "user_1", state: "unverified" },
     ]);
   });
 
@@ -329,6 +329,20 @@ describe("choosing the first password", () => {
     expect(
       await failureOf(backend.setFirstPassword(token, "password123"))
     ).toMatchObject({ code: "SET_PASSWORD_FAILED" });
+    expect(await backend.setFirstPassword(token)).not.toBeNull();
+  });
+
+  test("a password WorkOS refuses leaves the account confirmed", async () => {
+    const backend = createBackend();
+    const token = await tokenFrom(backend);
+    workos.updateUser.mockImplementationOnce(() => refused(422));
+
+    expect(await failureOf(backend.setFirstPassword(token))).toMatchObject({
+      code: "SET_PASSWORD_FAILED",
+    });
+    expect(await backend.pendingPasswords()).toMatchObject([
+      { authId: "user_1", state: "confirmed" },
+    ]);
     expect(await backend.setFirstPassword(token)).not.toBeNull();
   });
 

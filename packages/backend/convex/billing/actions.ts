@@ -15,12 +15,7 @@ import { ERROR_CODE, ERROR_MESSAGE } from "../errors/constants";
 import { log } from "../log";
 import { assertWithinRateLimit, rateLimiter } from "../ratelimiter";
 import { ExternalServiceError } from "../services";
-import {
-  BILLING_ERROR_CODE,
-  ENDED_SUBSCRIPTION_STATUSES,
-  PRO_SUBSCRIPTION_STATUSES,
-  STRIPE_PRICE_LOOKUP_KEY,
-} from "./constants";
+import { BILLING_ERROR_CODE, STRIPE_PRICE_LOOKUP_KEY } from "./constants";
 import { sendBillingCleanupAlert } from "./emails";
 import { createSubscriptionHash } from "./helpers";
 import { stripe } from "./index";
@@ -31,6 +26,7 @@ import {
   stripeApi,
   stripeErrorToConvexError,
 } from "./stripe";
+import { canStillCharge, subscriptionPhase } from "./subscription";
 
 /**
  * Run a billing action's work and answer a Stripe failure with a
@@ -152,9 +148,6 @@ const listStripeSubscriptions = (customerId: string) =>
     limit: 100,
     status: "all",
   });
-
-const canStillCharge = (subscription: { readonly status: string }) =>
-  !ENDED_SUBSCRIPTION_STATUSES.includes(subscription.status);
 
 /**
  * Save subscriptions read from Stripe as the webhook would: the first mutation
@@ -367,10 +360,10 @@ export const generateCheckoutLink = action({
         // Saving the rows also corrects a billing page that still shows Free.
         const readStartedAt = Date.now();
         const subscriptions = await listStripeSubscriptions(customerId);
-        // An incomplete subscription has no first payment and expires by itself
         const hasSubscription = subscriptions.some(
           (subscription) =>
-            canStillCharge(subscription) && subscription.status !== "incomplete"
+            canStillCharge(subscription) &&
+            subscriptionPhase(subscription.status) !== "incomplete"
         );
         if (hasSubscription) {
           await saveSubscriptions(ctx, subscriptions, readStartedAt);
@@ -467,7 +460,7 @@ const cancelAtPeriodEndOrNow = async (
     await stripeApi.cancelSubscriptionAtPeriodEnd(stripeSubscriptionId);
   } catch (error) {
     const incomplete =
-      syncedStatus === "incomplete" &&
+      subscriptionPhase(syncedStatus) === "incomplete" &&
       error instanceof ExternalServiceError &&
       isIncompleteSubscriptionRefusal(error);
     if (!incomplete) {
@@ -547,8 +540,7 @@ export const reactivateSubscription = action({
 
       const cancelingSubscription = subscriptions.find(
         (sub) =>
-          (sub.status === "active" || sub.status === "trialing") &&
-          sub.cancelAtPeriodEnd
+          subscriptionPhase(sub.status) === "access" && sub.cancelAtPeriodEnd
       );
 
       if (!cancelingSubscription) {
@@ -600,8 +592,8 @@ export const syncSubscriptionFromStripe = action({
       const subscriptions = await listStripeSubscriptions(customerId);
       await saveSubscriptions(ctx, subscriptions, readStartedAt);
       return {
-        hasActiveSubscription: subscriptions.some((subscription) =>
-          PRO_SUBSCRIPTION_STATUSES.includes(subscription.status)
+        hasActiveSubscription: subscriptions.some(
+          ({ status }) => subscriptionPhase(status) === "access"
         ),
         success: true,
       };

@@ -5,6 +5,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
 import { setFirstPassword } from "@/features/auth/server";
+import { useLeavePage } from "@/features/shared/hooks/use-leave-page";
 
 interface SetPasswordData {
   password: string;
@@ -13,6 +14,7 @@ interface SetPasswordData {
 
 export const useSetPassword = (destination: string) => {
   const router = useRouter();
+  const { isLeaving, leavePage } = useLeavePage();
 
   const { mutateAsync, isPending, error } = useMutation({
     mutationFn: async (data: SetPasswordData) => {
@@ -34,13 +36,13 @@ export const useSetPassword = (destination: string) => {
 
       // A document navigation, so the server reads the session cookie that
       // the action's response just set
-      window.location.href = destination;
+      leavePage(destination);
     },
   });
 
   return {
     error: error ? new Error(getErrorMessage(error)) : undefined,
-    isPending,
+    isPending: isPending || isLeaving,
     setPassword: mutateAsync,
   };
 };

@@ -4,8 +4,8 @@ import { ConvexError, v } from "convex/values";
 import { isDisposableEmail } from "disposable-email-domains-js";
 
 import { internal } from "../_generated/api";
-import type { Id } from "../_generated/dataModel";
-import type { ActionCtx } from "../_generated/server";
+import type { Doc, Id } from "../_generated/dataModel";
+import type { ActionCtx, MutationCtx } from "../_generated/server";
 import { action, internalAction, internalMutation } from "../_generated/server";
 import { ERROR_CODE, ERROR_MESSAGE } from "../errors/constants";
 import { log } from "../log";
@@ -176,19 +176,50 @@ export const meetsPasswordPolicy = async (
   return passwordScore(password) >= PASSWORD_POLICY.minScore;
 };
 
+const findPendingPassword = (ctx: MutationCtx, authId: string) =>
+  ctx.db
+    .query("pendingPasswords")
+    .withIndex("authId", (q) => q.eq("authId", authId))
+    .unique();
+
+/** Exempt an account from the cleanup for good. */
+const confirmAccount = async (
+  ctx: MutationCtx,
+  { _id, authId }: Doc<"pendingPasswords">
+) => {
+  await ctx.db.replace(_id, { authId, state: "confirmed" });
+};
+
 /** Mark an account that sign-up created without a password. */
 export const addPendingPassword = internalMutation({
   args: { authId: v.string() },
   handler: async (ctx, args) => {
-    const pending = await ctx.db
-      .query("pendingPasswords")
-      .withIndex("authId", (q) => q.eq("authId", args.authId))
-      .unique();
+    const pending = await findPendingPassword(ctx, args.authId);
 
     if (!pending) {
       await ctx.db.insert("pendingPasswords", {
         authId: args.authId,
         cleanupAt: Date.now() + UNVERIFIED_SIGN_UP_LIFETIME_MS,
+        state: "unverified",
+      });
+    }
+    return null;
+  },
+  returns: v.null(),
+});
+
+/**
+ * Put back the mark that `claimPendingPassword` removed, when WorkOS refused
+ * the password. Only a verified account gets that far.
+ */
+export const restorePendingPassword = internalMutation({
+  args: { authId: v.string() },
+  handler: async (ctx, args) => {
+    const pending = await findPendingPassword(ctx, args.authId);
+    if (!pending) {
+      await ctx.db.insert("pendingPasswords", {
+        authId: args.authId,
+        state: "confirmed",
       });
     }
     return null;
@@ -203,12 +234,9 @@ export const addPendingPassword = internalMutation({
 export const extendPendingPassword = internalMutation({
   args: { authId: v.string() },
   handler: async (ctx, args) => {
-    const pending = await ctx.db
-      .query("pendingPasswords")
-      .withIndex("authId", (q) => q.eq("authId", args.authId))
-      .unique();
+    const pending = await findPendingPassword(ctx, args.authId);
 
-    if (pending && pending.cleanupAt !== null) {
+    if (pending?.state === "unverified") {
       await ctx.db.patch(pending._id, {
         cleanupAt: Date.now() + UNVERIFIED_SIGN_UP_LIFETIME_MS,
       });
@@ -225,10 +253,7 @@ export const extendPendingPassword = internalMutation({
 export const claimPendingPassword = internalMutation({
   args: { authId: v.string() },
   handler: async (ctx, args) => {
-    const pending = await ctx.db
-      .query("pendingPasswords")
-      .withIndex("authId", (q) => q.eq("authId", args.authId))
-      .unique();
+    const pending = await findPendingPassword(ctx, args.authId);
 
     if (!pending) {
       return false;
@@ -246,17 +271,12 @@ export const claimPendingPassword = internalMutation({
 export const markPendingPasswordVerified = internalMutation({
   args: { authId: v.string() },
   handler: async (ctx, args) => {
-    const pending = await ctx.db
-      .query("pendingPasswords")
-      .withIndex("authId", (q) => q.eq("authId", args.authId))
-      .unique();
+    const pending = await findPendingPassword(ctx, args.authId);
 
     if (!pending) {
       return false;
     }
-    if (pending.cleanupAt !== null) {
-      await ctx.db.patch(pending._id, { cleanupAt: null });
-    }
+    await confirmAccount(ctx, pending);
     return true;
   },
   returns: v.boolean(),
@@ -654,7 +674,7 @@ export const setFirstPassword = action({
         // request sends only the password, so any refusal is of it, and
         // WorkOS's text, such as a list of rule codes, is not for people.
         if (failure.reason._tag === "Refused") {
-          await ctx.runMutation(internal.auth.actions.addPendingPassword, {
+          await ctx.runMutation(internal.auth.actions.restorePendingPassword, {
             authId,
           });
           throw new ConvexError({
@@ -1074,11 +1094,10 @@ const CLEANUP_RETRY_MS = 12 * 60 * 60 * 1000;
 export const takeDueSignUpCleanups = internalMutation({
   args: { limit: v.number(), now: v.number() },
   handler: async (ctx, args) => {
-    // Above null, so a verified account's mark is never taken
     const due = await ctx.db
       .query("pendingPasswords")
-      .withIndex("by_cleanupAt", (q) =>
-        q.gt("cleanupAt", null).lte("cleanupAt", args.now)
+      .withIndex("by_state_and_cleanupAt", (q) =>
+        q.eq("state", "unverified").lte("cleanupAt", args.now)
       )
       .take(args.limit);
     return due.map(({ authId }) => authId);
@@ -1093,19 +1112,12 @@ export const takeDueSignUpCleanups = internalMutation({
 export const confirmSignUpCleanup = internalMutation({
   args: { authId: v.string(), now: v.number() },
   handler: async (ctx, args) => {
-    const pending = await ctx.db
-      .query("pendingPasswords")
-      .withIndex("authId", (q) => q.eq("authId", args.authId))
-      .unique();
-    if (
-      pending === null ||
-      pending.cleanupAt === null ||
-      pending.cleanupAt > args.now
-    ) {
+    const pending = await findPendingPassword(ctx, args.authId);
+    if (pending?.state !== "unverified" || pending.cleanupAt > args.now) {
       return "keep";
     }
     if (await isAccountInUse(ctx, args.authId)) {
-      await ctx.db.patch(pending._id, { cleanupAt: null });
+      await confirmAccount(ctx, pending);
       return "inUse";
     }
     return "delete";
@@ -1128,12 +1140,9 @@ export const settleSignUpCleanup = internalMutation({
       await removeDeletedUser(ctx, args.authId);
       return null;
     }
-    const pending = await ctx.db
-      .query("pendingPasswords")
-      .withIndex("authId", (q) => q.eq("authId", args.authId))
-      .unique();
+    const pending = await findPendingPassword(ctx, args.authId);
     if (pending) {
-      await ctx.db.patch(pending._id, { cleanupAt: null });
+      await confirmAccount(ctx, pending);
     }
     return null;
   },
@@ -1147,13 +1156,9 @@ export const settleSignUpCleanup = internalMutation({
 export const postponeSignUpCleanup = internalMutation({
   args: { authId: v.string(), runStartedAt: v.number() },
   handler: async (ctx, args) => {
-    const pending = await ctx.db
-      .query("pendingPasswords")
-      .withIndex("authId", (q) => q.eq("authId", args.authId))
-      .unique();
+    const pending = await findPendingPassword(ctx, args.authId);
     if (
-      pending !== null &&
-      pending.cleanupAt !== null &&
+      pending?.state === "unverified" &&
       pending.cleanupAt <= args.runStartedAt
     ) {
       await ctx.db.patch(pending._id, {

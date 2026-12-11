@@ -9,6 +9,7 @@ import {
   getSignInDestination,
 } from "@/features/auth/return-path";
 import { signIn as signInAction } from "@/features/auth/server";
+import { useLeavePage } from "@/features/shared/hooks/use-leave-page";
 
 interface SignInData {
   email: string;
@@ -17,6 +18,7 @@ interface SignInData {
 
 export const useSignIn = () => {
   const searchParams = useSearchParams();
+  const { isLeaving, leavePage } = useLeavePage();
   // Redirect to the original URL after sign in
   const redirect = getReturnPath(searchParams.get("redirect"));
 
@@ -28,17 +30,13 @@ export const useSignIn = () => {
         throw new Error(result.error);
       }
     },
-    onSuccess: () => {
-      window.location.href = getSignInDestination(
-        redirect,
-        window.location.hash
-      );
-    },
+    onSuccess: () =>
+      leavePage(getSignInDestination(redirect, window.location.hash)),
   });
 
   return {
     error: error ? new Error(getErrorMessage(error)) : undefined,
-    isPending,
+    isPending: isPending || isLeaving,
     signIn: mutateAsync,
   };
 };

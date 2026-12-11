@@ -8,7 +8,7 @@ import { isEmailedLinkPath, isPublicPath, isSetupPath } from "./lib/routes";
  * AuthKit proxy with custom redirect logic and setup route handling
  *
  * Note: Setup completion check (onboarding) is handled at the page/layout level
- * via SetupGuard since WorkOS session doesn't include custom metadata.
+ * via AuthProvider since WorkOS session doesn't include custom metadata.
  */
 export default async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -47,7 +47,7 @@ export default async function proxy(request: NextRequest) {
   }
 
   // For all other authenticated routes, continue
-  // Setup completion enforcement is handled by SetupGuard at the layout level
+  // Setup completion enforcement is handled by AuthProvider at the layout level
   return handleAuthkitHeaders(request, headers);
 }
 

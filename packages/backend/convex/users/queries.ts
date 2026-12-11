@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 
 import { internal } from "../_generated/api";
+import type { Doc } from "../_generated/dataModel";
 import { internalQuery, query } from "../_generated/server";
 import { getAuthenticatedUser, requireAuthId } from "../auth/helpers";
 import type { UserSubscription } from "../billing/types";
@@ -87,7 +88,10 @@ export const getUserByAuthId = internalQuery({
  */
 export const getCurrentUser = query({
   args: {},
-  handler: async (ctx, _args) => {
+  handler: async (
+    ctx,
+    _args
+  ): Promise<(Doc<"users"> & { subscription: UserSubscription }) | null> => {
     const user = await getAuthenticatedUser(ctx);
 
     if (!user) {
@@ -95,7 +99,7 @@ export const getCurrentUser = query({
     }
 
     // Get subscription status via runtime query (decoupled from billing module)
-    const subscription: UserSubscription = await ctx.runQuery(
+    const subscription = await ctx.runQuery(
       internal.billing.queries.getSubscriptionStatusByUserId,
       { userId: user._id }
     );

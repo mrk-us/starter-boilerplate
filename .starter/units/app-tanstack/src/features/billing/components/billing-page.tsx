@@ -1,4 +1,4 @@
-import { SUBSCRIPTION_PLAN } from "@repo/backend/convex/billing/constants";
+import { hasProAccess } from "@repo/backend/convex/billing/subscription";
 import { Label, Switch } from "@repo/ui/components";
 import { useState } from "react";
 
@@ -13,31 +13,19 @@ import { ProPlanCard } from "./pro-plan-card";
 import { ResumeSubscription } from "./resume-subscription";
 
 export const BillingPage = () => {
-  const { plan, interval, isLoading, status } = useSubscription();
+  const subscription = useSubscription();
 
   const [isYearly, setIsYearly] = useState(true);
 
   // Show loading while subscription data loads
-  if (isLoading) {
+  if (subscription.state === "loading") {
     return <SectionSpinner />;
   }
 
   // A subscription that needs a payment gives no Pro access, but it is still the
   // user's plan, and a second checkout is refused.
-  const hasSubscription = status !== null;
-
-  const billingInterval = () => {
-    if (!(hasSubscription && interval)) {
-      if (isYearly) {
-        return "year";
-      }
-      return "month";
-    }
-
-    return interval;
-  };
-
-  const PAYGATE = plan === SUBSCRIPTION_PLAN.PRO;
+  const hasSubscription = subscription.state !== "free";
+  const chosenInterval = isYearly ? "year" : "month";
 
   return (
     <main className="mx-auto flex max-w-lg flex-col gap-8 p-6">
@@ -54,7 +42,7 @@ export const BillingPage = () => {
         <ResumeSubscription />
       </section>
 
-      {PAYGATE && (
+      {hasProAccess(subscription) && (
         <section className="space-y-4">
           <div className="text-lg font-medium">This is a Pro feature</div>
         </section>
@@ -91,7 +79,11 @@ export const BillingPage = () => {
         <div className="grid gap-4 md:grid-cols-2">
           <FreePlanCard isCurrentPlan={!hasSubscription} />
           <ProPlanCard
-            billingInterval={billingInterval()}
+            billingInterval={
+              subscription.state === "free"
+                ? chosenInterval
+                : subscription.interval
+            }
             isCurrentPlan={hasSubscription}
           />
         </div>

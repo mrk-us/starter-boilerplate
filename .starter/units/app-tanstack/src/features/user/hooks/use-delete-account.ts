@@ -1,48 +1,65 @@
 import { useConvexAction } from "@convex-dev/react-query";
 import { api } from "@repo/backend/convex/_generated/api";
-import { getErrorMessage, tryCatch } from "@repo/shared";
+import { getErrorMessage, toDisplayError, tryCatch } from "@repo/shared";
 import { useMutation } from "@tanstack/react-query";
 import { useAuth } from "@workos/authkit-tanstack-react-start/client";
-import { useRef } from "react";
+import { useCallback, useState } from "react";
+
+export const DELETE_ACCOUNT_KEY = ["deleteAccount"];
+
+type SignOutState =
+  | { state: "idle" }
+  | { state: "signingOut" }
+  | { error: string; state: "failed" };
 
 export const useDeleteAccount = () => {
   const { signOut } = useAuth();
-
   const deleteUser = useConvexAction(api.users.actions.deleteUser);
+  const [signOutState, setSignOutState] = useState<SignOutState>({
+    state: "idle",
+  });
 
-  // A retry after a failed sign-out must not delete the account again
-  const isDeletedRef = useRef<boolean>(false);
+  const finishSignOut = useCallback(async () => {
+    setSignOutState({ state: "signingOut" });
+    // signOut ends the WorkOS session and navigates the document, so it also
+    // stands in for the post-delete redirect.
+    const { error } = await tryCatch(
+      signOut({ returnTo: new URL("/sign-in", window.location.origin).href })
+    );
+    if (error) {
+      setSignOutState({
+        error: "We could not sign you out. Try again.",
+        state: "failed",
+      });
+    }
+  }, [signOut]);
 
-  const { mutateAsync, isPending, isError, error, isSuccess } = useMutation({
-    mutationFn: async () => {
-      if (!isDeletedRef.current) {
-        await deleteUser();
-        isDeletedRef.current = true;
-      }
-      // signOut ends the WorkOS session and navigates the document, so it also
-      // stands in for the post-delete redirect.
-      const { error: signOutError } = await tryCatch(
-        signOut({
-          returnTo: new URL("/sign-in", window.location.origin).href,
-        })
-      );
-      if (signOutError) {
-        throw new Error(
-          "Your account was deleted, but we could not sign you out. Try again.",
-          { cause: signOutError }
-        );
-      }
+  const { isSuccess: isDeleted, mutateAsync } = useMutation({
+    mutationFn: () => deleteUser({}),
+    mutationKey: DELETE_ACCOUNT_KEY,
+    onError: (error) => {
+      console.error(getErrorMessage(error));
     },
-    onError: (mutationError) => {
-      console.error(getErrorMessage(mutationError));
+    onSuccess: () => {
+      void finishSignOut();
     },
   });
 
+  const deleteAccount = async () => {
+    const { cause, error } = await tryCatch(mutateAsync());
+    if (error) {
+      throw toDisplayError(cause);
+    }
+  };
+
   return {
-    deleteAccount: mutateAsync,
-    error: error ? getErrorMessage(error) : null,
-    isError,
-    isPending,
-    isSuccess,
+    deleteAccount,
+    finishSignOut: () => {
+      void finishSignOut();
+    },
+    isDeleted,
+    isSigningOut: signOutState.state === "signingOut",
+    signOutError:
+      signOutState.state === "failed" ? signOutState.error : undefined,
   };
 };
