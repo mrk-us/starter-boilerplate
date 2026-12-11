@@ -269,7 +269,7 @@ describe("materialization", () => {
   );
 
   test.each(allValidSelections().map(({ id }) => id))(
-    "%s has scoped agent instructions and canonical Claude symlinks",
+    "%s keeps its agent instructions in the root AGENTS.md",
     async (id) => {
       const project = projects.get(id);
       expect(project).toBeDefined();
@@ -278,68 +278,20 @@ describe("materialization", () => {
       }
 
       const { selection } = project;
-      const scopedInstructions = [
-        ["apps/app", selection.app],
-        ["apps/desktop", selection.electron],
-        ["apps/web", selection.marketing],
-        ["packages/backend", selection.database],
-        ["packages/email", selection.auth],
-      ] as const;
-      const expectedInstructionRoots = [
-        "",
-        ...scopedInstructions
-          .filter(([, selected]) => selected)
-          .map(([workspace]) => workspace),
-      ];
-
-      const instructionPresence = await Promise.all(
-        scopedInstructions.map(async ([workspace]) => ({
-          agents: await exists(
-            nodePath.join(project.destination, workspace, "AGENTS.md")
-          ),
-          claude: await exists(
-            nodePath.join(project.destination, workspace, "CLAUDE.md")
-          ),
-        }))
-      );
-      expect(instructionPresence).toEqual(
-        scopedInstructions.map(([, selected]) => ({
-          agents: selected,
-          claude: selected,
-        }))
-      );
-
-      expect(
-        await Promise.all(
-          expectedInstructionRoots.map(
-            async (workspace) =>
-              await readlink(
-                nodePath.join(project.destination, workspace, "CLAUDE.md")
-              )
-          )
-        )
-      ).toEqual(expectedInstructionRoots.map(() => "AGENTS.md"));
-
       const projectFiles = await generatedFiles(project);
-      const generatedAgentFiles = projectFiles.filter(
-        (path) => path === "AGENTS.md" || path.endsWith("/AGENTS.md")
-      );
-      expect(generatedAgentFiles).toHaveLength(expectedInstructionRoots.length);
+      expect(
+        projectFiles.filter((path) =>
+          ["AGENTS.md", "CLAUDE.md"].includes(nodePath.basename(path))
+        )
+      ).toEqual(["AGENTS.md", "CLAUDE.md"]);
+      expect(
+        await readlink(nodePath.join(project.destination, "CLAUDE.md"))
+      ).toBe("AGENTS.md");
 
       const rootInstructions = await readFile(
         nodePath.join(project.destination, "AGENTS.md"),
         "utf-8"
       );
-      const instructionFiles = await Promise.all(
-        expectedInstructionRoots.map(
-          async (workspace) =>
-            await readFile(
-              nodePath.join(project.destination, workspace, "AGENTS.md"),
-              "utf-8"
-            )
-        )
-      );
-      const allInstructions = instructionFiles.join("\n");
       const usesNext =
         selection.marketing ||
         (selection.app && selection.framework === "next");
@@ -352,13 +304,6 @@ describe("materialization", () => {
       expect(projectInstructions.includes("Next.js")).toBe(usesNext);
       expect(rootInstructions.includes("Convex")).toBe(selection.database);
       expect(rootInstructions.includes("Electron")).toBe(selection.electron);
-      expect(projectInstructions).toContain(
-        expectedInstructionRoots
-          .filter(Boolean)
-          .map((workspace) => `\`${workspace}\``)
-          .join(", ")
-          .replace(/, (?<last>[^,]+)$/u, " or $<last>")
-      );
       expect(projectInstructions.includes("routeTree.gen.ts")).toBe(
         selection.framework === "tanstack"
       );
@@ -389,29 +334,6 @@ describe("materialization", () => {
       expect(ultraciteBlock).toBe(
         starterInstructions.split("\n# Ultracite Code Standards\n")[1]
       );
-      const projectSpecificInstructions = [
-        projectInstructions,
-        ...instructionFiles.slice(1),
-      ].join("\n");
-      expect(projectSpecificInstructions.includes("Next.js")).toBe(usesNext);
-      expect(allInstructions.includes("Convex")).toBe(selection.database);
-      expect(allInstructions.includes("Electron")).toBe(selection.electron);
-
-      if (usesNext) {
-        expect(allInstructions).toContain("<!-- BEGIN:nextjs-agent-rules -->");
-        expect(allInstructions).toContain(
-          "node_modules/next/dist/server/lib/generate-agent-files.js"
-        );
-      }
-      if (selection.app && selection.framework === "tanstack") {
-        const appInstructions = await readFile(
-          nodePath.join(project.destination, "apps/app/AGENTS.md"),
-          "utf-8"
-        );
-        expect(appInstructions).toContain("# TanStack Start workspace");
-        expect(appInstructions).not.toContain("Next.js");
-        expect(appInstructions).not.toContain("Convex");
-      }
     }
   );
 
