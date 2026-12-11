@@ -12,9 +12,13 @@ const AuthLayout = () => (
   </div>
 );
 
+// Emailed links carry a token for the account or email they act on, so they
+// open even in a browser that is already signed in.
+const EMAILED_LINK_PATHS = new Set(["/reset-password", "/verify-email"]);
+
 export const Route = createFileRoute("/_auth")({
   beforeLoad: ({ context, location }) => {
-    if (context.user) {
+    if (context.user && !EMAILED_LINK_PATHS.has(location.pathname)) {
       throw redirect({
         href: getReturnPath(
           new URLSearchParams(location.searchStr).get("redirect")

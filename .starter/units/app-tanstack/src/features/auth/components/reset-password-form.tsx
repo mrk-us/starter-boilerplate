@@ -1,5 +1,5 @@
 import { resetPasswordSchema } from "@repo/backend/convex/auth/validation";
-import { getErrorMessage } from "@repo/shared/utils";
+import { toDisplayError, tryCatch } from "@repo/shared/utils";
 import { FieldGroup, Form, FormSubmit, useAppForm } from "@repo/ui/components";
 import { Link, useSearch } from "@tanstack/react-router";
 import type { z } from "zod";
@@ -7,6 +7,7 @@ import type { z } from "zod";
 import { useResetPassword } from "@/features/auth/hooks";
 
 import { AuthCard } from "./auth-card";
+import { PASSWORD_HINT } from "./set-password-form";
 
 type FormData = z.infer<typeof resetPasswordSchema>;
 
@@ -23,10 +24,10 @@ export const ResetPasswordForm = () => {
     validators: {
       onSubmit: resetPasswordSchema,
       onSubmitAsync: async ({ value }) => {
-        try {
-          await resetPassword(value);
-        } catch (error) {
-          throw getErrorMessage(error);
+        const { cause, error } = await tryCatch(() => resetPassword(value));
+
+        if (error) {
+          throw toDisplayError(cause);
         }
       },
     },
@@ -51,7 +52,20 @@ export const ResetPasswordForm = () => {
 
   return (
     <AuthCard
-      description="Enter your new password below"
+      description={PASSWORD_HINT}
+      footer={
+        // A dead link's error sends the person to Forgot password, so it is
+        // always one step away
+        <p className="text-muted-foreground w-full text-center text-xs">
+          Need a new link?{" "}
+          <Link
+            className="text-foreground hover:text-primary underline underline-offset-4"
+            to="/forgot-password"
+          >
+            Forgot password
+          </Link>
+        </p>
+      }
       title="Set new password"
     >
       <Form form={form}>

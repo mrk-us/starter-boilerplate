@@ -1,6 +1,7 @@
 import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 
+import { ErrorPage } from "@/features/shared/components/error-page";
 import { SectionSpinner } from "@/features/shared/components/section-spinner";
 import { useCurrentUser } from "@/features/user/hooks";
 
@@ -10,17 +11,24 @@ import { useCurrentUser } from "@/features/user/hooks";
  * after the user document has loaded, rather than in `beforeLoad`.
  */
 const SetupCompleteLayout = () => {
-  const { isAuthenticated, isLoading, user } = useCurrentUser();
+  const { error, isAuthenticated, isLoading, refetch, user } = useCurrentUser();
   const navigate = useNavigate();
   // A failed auth bootstrap resolves to "not authenticated" rather than
-  // "loading", which must not push an onboarded user onto the setup form.
-  const needsSetup = !isLoading && isAuthenticated && !user?.setupComplete;
+  // "loading", and a failed lookup has no profile. Neither must push an
+  // onboarded user onto the setup form.
+  const lookupFailed = error !== null && user === null;
+  const needsSetup =
+    !(isLoading || lookupFailed) && isAuthenticated && !user?.setupComplete;
 
   useEffect(() => {
     if (needsSetup) {
       navigate({ replace: true, to: "/setup" });
     }
   }, [navigate, needsSetup]);
+
+  if (lookupFailed) {
+    return <ErrorPage onRetry={() => refetch()} />;
+  }
 
   if (isLoading || needsSetup) {
     return <SectionSpinner />;

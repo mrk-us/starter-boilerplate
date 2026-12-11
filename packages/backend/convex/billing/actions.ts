@@ -1,45 +1,86 @@
 "use node";
 
-import { APP_URL } from "@repo/config";
-import { tryCatch } from "@repo/shared";
+import { HOUR } from "@convex-dev/rate-limiter";
+import { tryCatchRaw } from "@repo/shared";
 import { ConvexError, v } from "convex/values";
-import { Stripe } from "stripe";
+import type Stripe from "stripe";
 
 import { components, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { ActionCtx } from "../_generated/server";
-import { action } from "../_generated/server";
+import { action, internalAction } from "../_generated/server";
+import { requireAuthId } from "../auth/helpers";
+import { appUrl, readEnv } from "../env";
 import { ERROR_CODE, ERROR_MESSAGE } from "../errors/constants";
+import { log } from "../log";
+import { assertWithinRateLimit, rateLimiter } from "../ratelimiter";
+import { ExternalServiceError } from "../services";
 import {
   BILLING_ERROR_CODE,
   ENDED_SUBSCRIPTION_STATUSES,
   PRO_SUBSCRIPTION_STATUSES,
-  STRIPE_API_VERSION,
   STRIPE_PRICE_LOOKUP_KEY,
 } from "./constants";
+import { sendBillingCleanupAlert } from "./emails";
 import { createSubscriptionHash } from "./helpers";
 import { stripe } from "./index";
+import {
+  billingFailureSummary,
+  callStripe,
+  isIncompleteSubscriptionRefusal,
+  stripeApi,
+  stripeErrorToConvexError,
+} from "./stripe";
 
 /**
- * Get Stripe client for direct API calls
+ * Run a billing action's work and answer a Stripe failure with a
+ * `ConvexError` per reason. Errors the work throws itself, such as a
+ * `ConvexError`, pass through unchanged.
  */
-const getStripeClient = () => {
-  const secretKey = process.env.STRIPE_SECRET_KEY;
-  if (!secretKey) {
-    throw new ConvexError({
-      code: ERROR_CODE.UNKNOWN,
-      message: ERROR_MESSAGE.UNKNOWN,
-    });
+const withStripeErrors = async <A>(run: () => Promise<A>): Promise<A> => {
+  try {
+    return await run();
+  } catch (error) {
+    throw error instanceof ExternalServiceError
+      ? stripeErrorToConvexError(error)
+      : error;
   }
-  return new Stripe(secretKey, { apiVersion: STRIPE_API_VERSION });
+};
+
+/** Billing calls that reach Stripe: 20 per hour per user. */
+const limitBilling = async (ctx: ActionCtx, authId: string) => {
+  assertWithinRateLimit(
+    await rateLimiter.limit(ctx, "billing", {
+      config: { capacity: 10, kind: "token bucket", period: HOUR, rate: 20 },
+      key: authId,
+    })
+  );
+};
+
+const invalidReturnUrl = () =>
+  new ConvexError({
+    code: ERROR_CODE.INVALID_INPUT,
+    message: "Stripe can only return to a page of this app",
+  });
+
+/**
+ * Parse a page that Stripe sends the visitor back to. Only the app's own
+ * pages pass: anyone can share a Checkout or portal link, so another
+ * destination would turn Stripe's page into a trusted redirect.
+ */
+export const appPage = (url: string) => {
+  const { data: page, ok } = tryCatchRaw(() => new URL(url));
+  if (!ok || page.origin !== new URL(appUrl()).origin) {
+    throw invalidReturnUrl();
+  }
+  return page;
 };
 
 /**
  * Look up a Stripe price by its lookup key
  */
-const getPriceIdByLookupKey = async (lookupKey: string): Promise<string> => {
-  const stripeClient = getStripeClient();
-  const prices = await stripeClient.prices.list({
+const priceIdByLookupKey = async (lookupKey: string) => {
+  const prices = await stripeApi.listPrices({
     active: true,
     lookup_keys: [lookupKey],
   });
@@ -57,19 +98,18 @@ const getPriceIdByLookupKey = async (lookupKey: string): Promise<string> => {
 };
 
 /**
- * Get or create a Stripe customer with caching.
- * Uses cached stripeCustomerId when available, otherwise looks up/creates and caches.
- * Customers are matched by user ID only. An email match is not proof of ownership.
+ * The user's Stripe customer: the one stored on the user, else the Stripe
+ * component's customer for the user, else a new one, stored on the user.
+ * Customers match by user ID only: an email match is not proof of ownership.
  */
-const getOrCreateStripeCustomerWithCache = async (
+const stripeCustomerIdFor = async (
   ctx: ActionCtx,
   userInfo: {
     _id: Id<"users">;
     email: string;
     stripeCustomerId?: string | null;
   }
-): Promise<string> => {
-  // Use cached customer ID if available
+) => {
   if (userInfo.stripeCustomerId) {
     return userInfo.stripeCustomerId;
   }
@@ -80,12 +120,14 @@ const getOrCreateStripeCustomerWithCache = async (
   );
 
   const createCustomer = async () => {
-    const createdCustomer = await stripe.createCustomer(ctx, {
-      email: userInfo.email,
-      idempotencyKey: userInfo._id,
-      metadata: { userId: userInfo._id },
-    });
-    return createdCustomer.customerId;
+    const created = await callStripe("createCustomer", () =>
+      stripe.createCustomer(ctx, {
+        email: userInfo.email,
+        idempotencyKey: userInfo._id,
+        metadata: { userId: userInfo._id },
+      })
+    );
+    return created.customerId;
   };
   const customerId =
     existingCustomer?.stripeCustomerId ?? (await createCustomer());
@@ -100,30 +142,30 @@ const getOrCreateStripeCustomerWithCache = async (
 };
 
 /**
- * List the customer's subscriptions directly from Stripe.
- * Component rows depend on webhook delivery, so they can be late or missing.
+ * List every subscription of the customer directly from Stripe, across all
+ * pages. Component rows depend on webhook delivery, so they can be late or
+ * missing, and ended subscriptions can fill the first page.
  */
-const listStripeSubscriptions = async (customerId: string) => {
-  const subscriptions = await getStripeClient().subscriptions.list({
+const listStripeSubscriptions = (customerId: string) =>
+  stripeApi.listSubscriptions({
     customer: customerId,
     limit: 100,
     status: "all",
   });
 
-  return subscriptions.data;
-};
-
-const canStillCharge = (subscription: Stripe.Subscription) =>
+const canStillCharge = (subscription: { readonly status: string }) =>
   !ENDED_SUBSCRIPTION_STATUSES.includes(subscription.status);
 
 /**
- * Save subscriptions read from Stripe in the component's table, with the same
- * values as the webhook. The first mutation inserts a missing row and the second
- * updates an existing row.
+ * Save subscriptions read from Stripe as the webhook would: the first mutation
+ * inserts a missing row, the second updates one. The component skips updates
+ * older than its newest webhook, so the read counts as one second before it
+ * started: a webhook from then on may hold a change the read missed.
  */
 const saveSubscriptions = async (
   ctx: ActionCtx,
-  subscriptions: Stripe.Subscription[]
+  subscriptions: Stripe.Subscription[],
+  readStartedAtMillis: number
 ) => {
   await Promise.all(
     subscriptions.map(async (subscription) => {
@@ -137,6 +179,7 @@ const saveSubscriptions = async (
         status: subscription.status,
         stripeSubscriptionId: subscription.id,
       };
+      const eventCreated = Math.floor(readStartedAtMillis / 1000) - 1;
       const stripeCustomerId =
         typeof subscription.customer === "string"
           ? subscription.customer
@@ -144,11 +187,16 @@ const saveSubscriptions = async (
 
       await ctx.runMutation(
         components.stripe.private.handleSubscriptionCreated,
-        { ...values, priceId: item?.price.id ?? "", stripeCustomerId }
+        {
+          ...values,
+          eventCreated,
+          priceId: item?.price.id ?? "",
+          stripeCustomerId,
+        }
       );
       await ctx.runMutation(
         components.stripe.private.handleSubscriptionUpdated,
-        { ...values, priceId: item?.price.id, stripeCustomerId }
+        { ...values, eventCreated, priceId: item?.price.id, stripeCustomerId }
       );
     })
   );
@@ -156,52 +204,121 @@ const saveSubscriptions = async (
 
 /**
  * Expire the customer's open Checkout sessions, so that an older tab cannot
- * complete a second subscription.
+ * complete a second subscription. A session that completed first has already
+ * created its subscription.
  */
 const expireOpenCheckoutSessions = async (customerId: string) => {
-  const stripeClient = getStripeClient();
-  const sessions = await stripeClient.checkout.sessions.list({
+  const sessions = await stripeApi.listCheckoutSessions({
     customer: customerId,
     limit: 100,
     status: "open",
   });
 
   await Promise.all(
-    sessions.data.map((session) =>
-      stripeClient.checkout.sessions.expire(session.id)
-    )
+    sessions.map(async (session) => {
+      try {
+        await stripeApi.expireCheckoutSession(session.id);
+      } catch (error) {
+        // Stripe returns HTTP 400 if the session completed or expired after
+        // listing; continue so the following subscription list catches any
+        // subscription it created.
+        const completedMeanwhile =
+          error instanceof ExternalServiceError &&
+          error.reason._tag === "Refused" &&
+          error.reason.status === 400;
+        if (!completedMeanwhile) {
+          throw error;
+        }
+      }
+    })
   );
 };
 
 /**
- * Cancel every subscription of the user that can still charge them.
- * Throws when a cancellation fails, so that account deletion stops and the user
- * is not charged without an account.
+ * Run `run` under the user's billing lock and release it however `run` ends;
+ * while another action holds it, throw without running. Checkout and account
+ * deletion take it: two at once could each find no session or subscription and
+ * leave two payable sessions, or one outliving the account.
+ */
+export const withBillingLock = async <A>(
+  ctx: ActionCtx,
+  userId: Id<"users">,
+  run: () => Promise<A>
+): Promise<A> => {
+  const expiresAt = await ctx.runMutation(
+    internal.billing.mutations.claimBillingLock,
+    { userId }
+  );
+  if (expiresAt === null) {
+    throw new ConvexError({
+      code: BILLING_ERROR_CODE.BILLING_CHANGE_IN_PROGRESS,
+      message:
+        "Another checkout or account change is in progress. Try again in a few minutes.",
+    });
+  }
+  const release = () =>
+    ctx.runMutation(internal.billing.mutations.releaseBillingLock, {
+      expiresAt,
+      userId,
+    });
+  let result: A;
+  try {
+    result = await run();
+  } catch (error) {
+    // `run`'s error reaches the caller even when the release fails too: that
+    // failure is only logged, and the lock expires by itself.
+    try {
+      await release();
+    } catch (releaseError) {
+      log
+        .with({ userId })
+        .error(
+          "[withBillingLock] Failed to release the billing lock, which expires by itself:",
+          releaseError
+        );
+    }
+    throw error;
+  }
+  // After a success, a failed release reaches the caller.
+  await release();
+  return result;
+};
+
+/**
+ * Expire the customer's open Checkout sessions, then cancel every subscription
+ * that can still charge them; sessions go first, so none can create a
+ * subscription after the list was read. A failed Stripe call rejects with its
+ * ExternalServiceError.
+ */
+const endStripeBilling = async (stripeCustomerId: string) => {
+  await expireOpenCheckoutSessions(stripeCustomerId);
+  const subscriptions = await listStripeSubscriptions(stripeCustomerId);
+  await Promise.all(
+    subscriptions
+      .filter(canStillCharge)
+      .map((subscription) => stripeApi.cancelSubscription(subscription.id))
+  );
+};
+
+/**
+ * End the customer's billing with endStripeBilling. Throws when a step fails,
+ * so account deletion stops and the user is not charged without an account.
  */
 export const cancelUserSubscriptions = async (
   stripeCustomerId: string | undefined
-): Promise<void> => {
+) => {
   if (!stripeCustomerId) {
     return;
   }
-
-  const { error } = await tryCatch(
-    (async () => {
-      const subscriptions = await listStripeSubscriptions(stripeCustomerId);
-      await Promise.all(
-        subscriptions
-          .filter(canStillCharge)
-          .map((subscription) =>
-            getStripeClient().subscriptions.cancel(subscription.id)
-          )
-      );
-    })()
-  );
-
-  if (error) {
-    console.error(
+  try {
+    await endStripeBilling(stripeCustomerId);
+  } catch (error) {
+    if (!(error instanceof ExternalServiceError)) {
+      throw error;
+    }
+    log.error(
       "[cancelUserSubscriptions] Failed to cancel subscriptions:",
-      error.message
+      error
     );
     throw new ConvexError({
       code: BILLING_ERROR_CODE.SUBSCRIPTION_CANCEL_FAILED,
@@ -223,70 +340,82 @@ export const generateCheckoutLink = action({
     ),
     successUrl: v.string(),
   },
-  handler: async (ctx, args) => {
-    // Get current user (throws if not authenticated)
-    const userInfo = await ctx.runQuery(
-      internal.billing.queries.requireCurrentUserForBilling
-    );
+  // The result comes from the user record that `internal` returns, and
+  // `internal`'s type includes this function, so the type is written out
+  handler: (ctx, args): Promise<{ url: string }> =>
+    withStripeErrors(async () => {
+      const authId = await requireAuthId(ctx);
+      await limitBilling(ctx, authId);
 
-    // Parallelize: Get price ID + customer ID
-    const [priceId, customerId] = await Promise.all([
-      getPriceIdByLookupKey(args.priceLookupKey),
-      getOrCreateStripeCustomerWithCache(ctx, userInfo),
-    ]);
+      const userInfo = await ctx.runQuery(
+        internal.billing.queries.requireCurrentUserForBilling
+      );
+      const successUrl = appPage(args.successUrl);
+      const cancelUrl = appPage(args.cancelUrl ?? args.successUrl);
 
-    // Stripe is the source of truth here, because a webhook can be late or lost.
-    // Saving the rows also corrects a billing page that still shows Free.
-    const subscriptions = await listStripeSubscriptions(customerId);
-    // An incomplete subscription has no first payment and expires by itself
-    const hasSubscription = subscriptions.some(
-      (subscription) =>
-        canStillCharge(subscription) && subscription.status !== "incomplete"
-    );
-    if (hasSubscription) {
-      await saveSubscriptions(ctx, subscriptions);
-      throw new ConvexError({
-        code: BILLING_ERROR_CODE.ALREADY_SUBSCRIBED,
-        message: "You already have a subscription. Manage it from this page.",
+      const [priceId, customerId] = await Promise.all([
+        priceIdByLookupKey(args.priceLookupKey),
+        stripeCustomerIdFor(ctx, userInfo),
+      ]);
+
+      return await withBillingLock(ctx, userInfo._id, async () => {
+        // Sessions expire before the subscription check, so that a session
+        // completed meanwhile shows up as its subscription
+        await expireOpenCheckoutSessions(customerId);
+
+        // Stripe is the source of truth here, because a webhook can be late or lost.
+        // Saving the rows also corrects a billing page that still shows Free.
+        const readStartedAt = Date.now();
+        const subscriptions = await listStripeSubscriptions(customerId);
+        // An incomplete subscription has no first payment and expires by itself
+        const hasSubscription = subscriptions.some(
+          (subscription) =>
+            canStillCharge(subscription) && subscription.status !== "incomplete"
+        );
+        if (hasSubscription) {
+          await saveSubscriptions(ctx, subscriptions, readStartedAt);
+          throw new ConvexError({
+            code: BILLING_ERROR_CODE.ALREADY_SUBSCRIBED,
+            message:
+              "You already have a subscription. Manage it from this page.",
+          });
+        }
+
+        const currentSubscription = await ctx.runQuery(
+          internal.billing.queries.getSubscriptionStatusByUserId,
+          { userId: userInfo._id }
+        );
+
+        // The success page compares this hash with the subscription it then
+        // reads, to tell whether the checkout's webhook has arrived
+        const preCheckoutHash =
+          await createSubscriptionHash(currentSubscription);
+        successUrl.searchParams.set("preCheckoutHash", preCheckoutHash);
+
+        const session = await callStripe("createCheckoutSession", () =>
+          stripe.createCheckoutSession(ctx, {
+            cancelUrl: cancelUrl.toString(),
+            customerId,
+            mode: "subscription",
+            priceId,
+            subscriptionMetadata: {
+              priceLookupKey: args.priceLookupKey,
+              userId: userInfo._id,
+            },
+            successUrl: successUrl.toString(),
+          })
+        );
+
+        if (!session.url) {
+          throw new ConvexError({
+            code: BILLING_ERROR_CODE.CHECKOUT_FAILED,
+            message: "Failed to create checkout session",
+          });
+        }
+
+        return { url: session.url };
       });
-    }
-
-    await expireOpenCheckoutSessions(customerId);
-
-    const currentSubscription = await ctx.runQuery(
-      internal.billing.queries.getSubscriptionStatusByUserId,
-      { userId: userInfo._id }
-    );
-
-    // Create hash for checkout success comparison
-    const preCheckoutHash = await createSubscriptionHash(currentSubscription);
-
-    // Append hash to success URL for post-checkout comparison
-    const successUrlWithHash = new URL(args.successUrl);
-    successUrlWithHash.searchParams.set("preCheckoutHash", preCheckoutHash);
-
-    // Create checkout session
-    const session = await stripe.createCheckoutSession(ctx, {
-      cancelUrl: args.cancelUrl ?? args.successUrl,
-      customerId,
-      mode: "subscription",
-      priceId,
-      subscriptionMetadata: {
-        priceLookupKey: args.priceLookupKey,
-        userId: userInfo._id,
-      },
-      successUrl: successUrlWithHash.toString(),
-    });
-
-    if (!session.url) {
-      throw new ConvexError({
-        code: BILLING_ERROR_CODE.CHECKOUT_FAILED,
-        message: "Failed to create checkout session",
-      });
-    }
-
-    return { url: session.url };
-  },
+    }),
   returns: v.object({ url: v.string() }),
 });
 
@@ -297,30 +426,56 @@ export const generateCustomerPortalUrl = action({
   args: {
     returnUrl: v.optional(v.string()),
   },
-  handler: async (ctx, args) => {
-    // Get current user (throws if not authenticated)
-    const userInfo = await ctx.runQuery(
-      internal.billing.queries.requireCurrentUserForBilling
-    );
+  handler: (ctx, args) =>
+    withStripeErrors(async () => {
+      const authId = await requireAuthId(ctx);
+      await limitBilling(ctx, authId);
 
-    // Get or create Stripe customer with caching
-    const customerId = await getOrCreateStripeCustomerWithCache(ctx, userInfo);
+      const userInfo = await ctx.runQuery(
+        internal.billing.queries.requireCurrentUserForBilling
+      );
 
-    // Create customer portal session using Stripe SDK directly
-    const stripeClient = getStripeClient();
-    const portalConfigurationId = process.env.STRIPE_PORTAL_CONFIGURATION_ID;
-    const portalSession = await stripeClient.billingPortal.sessions.create({
-      ...(portalConfigurationId
-        ? { configuration: portalConfigurationId }
-        : {}),
-      customer: customerId,
-      return_url: args.returnUrl ?? APP_URL,
-    });
+      const returnUrl = appPage(args.returnUrl ?? appUrl());
+      const customerId = await stripeCustomerIdFor(ctx, userInfo);
 
-    return { url: portalSession.url };
-  },
-  returns: v.union(v.object({ url: v.string() }), v.null()),
+      // Without it, the portal is Stripe's default one
+      const portalConfigurationId = readEnv("STRIPE_PORTAL_CONFIGURATION_ID");
+      const portalSession = await stripeApi.createPortalSession({
+        ...(portalConfigurationId
+          ? { configuration: portalConfigurationId }
+          : {}),
+        customer: customerId,
+        return_url: returnUrl.toString(),
+      });
+
+      return { url: portalSession.url };
+    }),
+  returns: v.object({ url: v.string() }),
 });
+
+/**
+ * Set a subscription to cancel at period end, or cancel it now when Stripe
+ * refuses because it is incomplete: never paid, it has no period to finish.
+ * The sync can show one paid seconds ago as incomplete, so Stripe's answer
+ * decides; one synced as anything else has left incomplete for good.
+ */
+const cancelAtPeriodEndOrNow = async (
+  syncedStatus: string,
+  stripeSubscriptionId: string
+) => {
+  try {
+    await stripeApi.cancelSubscriptionAtPeriodEnd(stripeSubscriptionId);
+  } catch (error) {
+    const incomplete =
+      syncedStatus === "incomplete" &&
+      error instanceof ExternalServiceError &&
+      isIncompleteSubscriptionRefusal(error);
+    if (!incomplete) {
+      throw error;
+    }
+    await stripeApi.cancelSubscription(stripeSubscriptionId);
+  }
+};
 
 /**
  * Cancel current subscription
@@ -330,45 +485,44 @@ export const cancelCurrentSubscription = action({
   args: {
     cancelImmediately: v.optional(v.boolean()),
   },
-  handler: async (ctx, args) => {
-    // Get current user (throws if not authenticated)
-    const userInfo = await ctx.runQuery(
-      internal.billing.queries.requireCurrentUserForBilling
-    );
+  handler: (ctx, args) =>
+    withStripeErrors(async () => {
+      const authId = await requireAuthId(ctx);
+      await limitBilling(ctx, authId);
 
-    // Get user's active subscription from the Stripe component
-    const subscriptions = await ctx.runQuery(
-      components.stripe.public.listSubscriptionsByUserId,
-      { userId: userInfo._id }
-    );
+      const userInfo = await ctx.runQuery(
+        internal.billing.queries.requireCurrentUserForBilling
+      );
 
-    const activeSubscription = subscriptions.find(
-      (sub: { status: string }) =>
-        sub.status === "active" || sub.status === "trialing"
-    );
+      const subscriptions = await ctx.runQuery(
+        components.stripe.public.listSubscriptionsByUserId,
+        { userId: userInfo._id }
+      );
 
-    if (!activeSubscription) {
-      throw new ConvexError({
-        code: BILLING_ERROR_CODE.SUBSCRIPTION_CANCEL_FAILED,
-        message: "No active subscription found",
-      });
-    }
+      // A customer can hold more than one subscription, such as from two
+      // checkouts completed at once. Moving to Free must end all of them,
+      // including a past-due one that Stripe keeps retrying.
+      const liveSubscriptions = subscriptions.filter(canStillCharge);
 
-    // Cancel the subscription
-    const stripeClient = getStripeClient();
-    // Immediate cancellation revokes access now; otherwise the user keeps
-    // access until the billing period ends
-    await (args.cancelImmediately
-      ? stripeClient.subscriptions.cancel(
-          activeSubscription.stripeSubscriptionId
+      if (liveSubscriptions.length === 0) {
+        throw new ConvexError({
+          code: BILLING_ERROR_CODE.SUBSCRIPTION_CANCEL_FAILED,
+          message: "No active subscription found",
+        });
+      }
+
+      // Cancelling immediately revokes access now; cancelling at period end
+      // lets the user keep access until the billing period ends.
+      await Promise.all(
+        liveSubscriptions.map(({ status, stripeSubscriptionId }) =>
+          args.cancelImmediately
+            ? stripeApi.cancelSubscription(stripeSubscriptionId)
+            : cancelAtPeriodEndOrNow(status, stripeSubscriptionId)
         )
-      : stripeClient.subscriptions.update(
-          activeSubscription.stripeSubscriptionId,
-          { cancel_at_period_end: true }
-        ));
+      );
 
-    return null;
-  },
+      return null;
+    }),
   returns: v.null(),
 });
 
@@ -377,38 +531,41 @@ export const cancelCurrentSubscription = action({
  */
 export const reactivateSubscription = action({
   args: {},
-  handler: async (ctx) => {
-    // Get current user (throws if not authenticated)
-    const userInfo = await ctx.runQuery(
-      internal.billing.queries.requireCurrentUserForBilling
-    );
+  handler: (ctx) =>
+    withStripeErrors(async () => {
+      const authId = await requireAuthId(ctx);
+      await limitBilling(ctx, authId);
 
-    // Get user's subscription that's set to cancel
-    const subscriptions = await ctx.runQuery(
-      components.stripe.public.listSubscriptionsByUserId,
-      { userId: userInfo._id }
-    );
+      const userInfo = await ctx.runQuery(
+        internal.billing.queries.requireCurrentUserForBilling
+      );
 
-    const cancelingSubscription = subscriptions.find(
-      (sub: { status: string; cancelAtPeriodEnd?: boolean }) =>
-        (sub.status === "active" || sub.status === "trialing") &&
-        sub.cancelAtPeriodEnd
-    );
+      const subscriptions = await ctx.runQuery(
+        components.stripe.public.listSubscriptionsByUserId,
+        { userId: userInfo._id }
+      );
 
-    if (!cancelingSubscription) {
-      throw new ConvexError({
-        code: BILLING_ERROR_CODE.SUBSCRIPTION_CANCEL_FAILED,
-        message: "No subscription found that is set to cancel",
-      });
-    }
+      const cancelingSubscription = subscriptions.find(
+        (sub) =>
+          (sub.status === "active" || sub.status === "trialing") &&
+          sub.cancelAtPeriodEnd
+      );
 
-    // Reactivate the subscription
-    await stripe.reactivateSubscription(ctx, {
-      stripeSubscriptionId: cancelingSubscription.stripeSubscriptionId,
-    });
+      if (!cancelingSubscription) {
+        throw new ConvexError({
+          code: BILLING_ERROR_CODE.SUBSCRIPTION_CANCEL_FAILED,
+          message: "No subscription found that is set to cancel",
+        });
+      }
 
-    return null;
-  },
+      await callStripe("reactivateSubscription", () =>
+        stripe.reactivateSubscription(ctx, {
+          stripeSubscriptionId: cancelingSubscription.stripeSubscriptionId,
+        })
+      );
+
+      return null;
+    }),
   returns: v.null(),
 });
 
@@ -421,10 +578,10 @@ export const reactivateSubscription = action({
  */
 export const syncSubscriptionFromStripe = action({
   args: {},
-  handler: async (
-    ctx
-  ): Promise<{ success: boolean; hasActiveSubscription: boolean }> => {
-    // Get current user (throws if not authenticated)
+  handler: async (ctx) => {
+    const authId = await requireAuthId(ctx);
+    await limitBilling(ctx, authId);
+
     const userInfo = await ctx.runQuery(
       internal.billing.queries.requireCurrentUserForBilling
     );
@@ -436,31 +593,170 @@ export const syncSubscriptionFromStripe = action({
       return { hasActiveSubscription: false, success: true };
     }
 
-    const result = await tryCatch(
-      (async () => {
-        const subscriptions = await listStripeSubscriptions(customerId);
-        await saveSubscriptions(ctx, subscriptions);
-        return subscriptions;
-      })()
-    );
-
-    if (result.error) {
-      console.error(
+    // A failed save is reported like a failed read: the caller shows the
+    // plan it already has and the webhook catches up
+    try {
+      const readStartedAt = Date.now();
+      const subscriptions = await listStripeSubscriptions(customerId);
+      await saveSubscriptions(ctx, subscriptions, readStartedAt);
+      return {
+        hasActiveSubscription: subscriptions.some((subscription) =>
+          PRO_SUBSCRIPTION_STATUSES.includes(subscription.status)
+        ),
+        success: true,
+      };
+    } catch (error) {
+      log.error(
         "[syncSubscriptionFromStripe] Failed to sync subscriptions:",
-        result.error.message
+        error
       );
       return { hasActiveSubscription: false, success: false };
     }
-
-    return {
-      hasActiveSubscription: result.data.some((subscription) =>
-        PRO_SUBSCRIPTION_STATUSES.includes(subscription.status)
-      ),
-      success: true,
-    };
   },
   returns: v.object({
     hasActiveSubscription: v.boolean(),
     success: v.boolean(),
   }),
+});
+
+// A failed cleanup retries after 1, 2, 4 … 64 minutes, about two hours in all,
+// then gives up
+const DELETED_USER_BILLING_MAX_ATTEMPTS = 8;
+
+interface CleanupFailureReport {
+  readonly attempts: number;
+  readonly authId: string;
+  readonly lastErrorSummary: string;
+  readonly stripeCustomerId: string;
+}
+
+/**
+ * Record a customer whose billing cleanup stopped, email the owner, then note
+ * on the record that the alert was queued. A failed step is logged and the
+ * next still runs, so the owner hears even without a record. It never
+ * rejects, so it cannot fail the action or hide the caller's own error.
+ */
+const reportBillingCleanupFailure = async (
+  ctx: ActionCtx,
+  report: CleanupFailureReport
+) => {
+  const recorded = await tryCatchRaw(() =>
+    ctx.runMutation(
+      internal.billing.mutations.recordBillingCleanupFailure,
+      report
+    )
+  );
+  if (!recorded.ok) {
+    log.error(
+      "[cancelDeletedUserBilling] Failed to record the billing cleanup failure; alerting without a record:",
+      report.stripeCustomerId,
+      recorded.error
+    );
+  }
+  const logger = recorded.ok
+    ? log.with({ failureId: recorded.data.failureId })
+    : log;
+
+  const sent = await tryCatchRaw(() =>
+    sendBillingCleanupAlert(
+      ctx,
+      recorded.ok ? recorded.data : { ...report, failedAt: Date.now() }
+    )
+  );
+  if (!sent.ok) {
+    logger.error(
+      recorded.ok
+        ? "[cancelDeletedUserBilling] Failed to send the billing cleanup alert; the failure is recorded:"
+        : "[cancelDeletedUserBilling] Failed to send the billing cleanup alert, and the failure is not recorded:",
+      report.stripeCustomerId,
+      sent.error
+    );
+    return;
+  }
+  if (!(sent.data && recorded.ok)) {
+    return;
+  }
+
+  const stamped = await tryCatchRaw(() =>
+    ctx.runMutation(internal.billing.mutations.markBillingCleanupAlertSent, {
+      failureId: recorded.data.failureId,
+    })
+  );
+  if (!stamped.ok) {
+    logger.error(
+      "[cancelDeletedUserBilling] The billing cleanup alert was queued, but its alertSentAt was not recorded:",
+      report.stripeCustomerId,
+      stamped.error
+    );
+  }
+};
+
+/**
+ * End the billing of a user deleted outside the app, such as in the WorkOS
+ * dashboard. The user record, and with it the in-app billing portal, is
+ * already gone, so a failed attempt schedules the next one, and the last
+ * records the failure and alerts the owner.
+ */
+export const cancelDeletedUserBilling = internalAction({
+  args: {
+    attempt: v.number(),
+    authId: v.string(),
+    stripeCustomerId: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const attempts = args.attempt + 1;
+    const outcome = await tryCatchRaw(() =>
+      endStripeBilling(args.stripeCustomerId)
+    );
+    if (outcome.ok) {
+      return null;
+    }
+    if (!(outcome.error instanceof ExternalServiceError)) {
+      // A bug ends the retries, since a retry would not fix it, so the owner
+      // is told now and the original error still fails the function
+      log.error(
+        "[cancelDeletedUserBilling] Stopped on an unexpected error; cancel the customer's subscriptions in Stripe:",
+        args.stripeCustomerId,
+        outcome.error
+      );
+      await reportBillingCleanupFailure(ctx, {
+        attempts,
+        authId: args.authId,
+        lastErrorSummary: billingFailureSummary(outcome.error),
+        stripeCustomerId: args.stripeCustomerId,
+      });
+      throw outcome.error;
+    }
+    const failure = outcome.error;
+    log.error(
+      "[cancelDeletedUserBilling] Failed to cancel subscriptions:",
+      failure
+    );
+
+    if (attempts < DELETED_USER_BILLING_MAX_ATTEMPTS) {
+      await ctx.scheduler.runAfter(
+        2 ** args.attempt * 60_000,
+        internal.billing.actions.cancelDeletedUserBilling,
+        {
+          attempt: attempts,
+          authId: args.authId,
+          stripeCustomerId: args.stripeCustomerId,
+        }
+      );
+      return null;
+    }
+
+    log.error(
+      "[cancelDeletedUserBilling] Gave up; cancel the customer's subscriptions in Stripe:",
+      args.stripeCustomerId
+    );
+    await reportBillingCleanupFailure(ctx, {
+      attempts,
+      authId: args.authId,
+      lastErrorSummary: billingFailureSummary(failure),
+      stripeCustomerId: args.stripeCustomerId,
+    });
+    return null;
+  },
+  returns: v.null(),
 });

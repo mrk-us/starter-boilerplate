@@ -1,7 +1,7 @@
 "use client";
 
 import { signUpSchema } from "@repo/backend/convex/auth/validation";
-import { getErrorMessage } from "@repo/shared/utils";
+import { toDisplayError, tryCatch } from "@repo/shared/utils";
 import {
   FieldGroup,
   FieldSeparator,
@@ -10,6 +10,7 @@ import {
   useAppForm,
 } from "@repo/ui/components";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { z } from "zod";
 
 import { useSignUp } from "@/features/auth/hooks";
@@ -19,66 +20,56 @@ import { OAuthButtons } from "./oauth-buttons";
 
 type FormData = z.infer<typeof signUpSchema>;
 
+const signInFooter = (
+  <p className="text-muted-foreground w-full text-center text-xs">
+    Already have an account?{" "}
+    <Link
+      className="text-foreground hover:underline hover:underline-offset-2"
+      href="/sign-in"
+    >
+      Sign in
+    </Link>
+  </p>
+);
+
+// Sign-up asks for the email only. The password comes after the emailed code,
+// so no account has a password before its email is verified.
 export const SignUpForm = () => {
+  const router = useRouter();
   const { signUp } = useSignUp();
 
   const form = useAppForm({
     defaultValues: {
       email: "",
-      password: "",
     } satisfies FormData as FormData,
     validators: {
       onSubmit: signUpSchema,
       onSubmitAsync: async ({ value }) => {
-        try {
-          await signUp(value);
-        } catch (error) {
-          throw getErrorMessage(error);
+        const { cause, error } = await tryCatch(() => signUp(value.email));
+
+        if (error) {
+          throw toDisplayError(cause);
         }
+
+        router.push(`/verify-email?email=${encodeURIComponent(value.email)}`);
       },
     },
   });
 
   return (
-    <AuthCard
-      footer={
-        <p className="text-muted-foreground w-full text-center text-xs">
-          Already have an account?{" "}
-          <Link
-            className="text-foreground hover:underline hover:underline-offset-2"
-            href="/sign-in"
-          >
-            Sign in
-          </Link>
-        </p>
-      }
-      title="Create account"
-    >
+    <AuthCard footer={signInFooter} title="Create account">
       <Form form={form}>
         <FieldGroup className="gap-2">
           <form.AppField name="email">
             {(field) => (
               <field.Input
                 autoCapitalize="off"
-                autoComplete="username"
+                autoComplete="email"
                 autoFocus
                 hideLabel
                 label="Email"
                 placeholder="Enter your email"
                 type="email"
-              />
-            )}
-          </form.AppField>
-
-          <form.AppField name="password">
-            {(field) => (
-              <field.Input
-                autoCapitalize="off"
-                autoComplete="new-password"
-                hideLabel
-                label="Password"
-                placeholder="Choose a strong password"
-                type="password"
               />
             )}
           </form.AppField>
@@ -89,7 +80,7 @@ export const SignUpForm = () => {
         <FormSubmit
           className="w-full"
           isPending={form.state.isSubmitting}
-          label="Create account"
+          label="Continue with email"
         />
       </Form>
 

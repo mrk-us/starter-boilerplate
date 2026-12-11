@@ -1,33 +1,25 @@
-export interface WorkOSUser {
-  createdAt: string;
-  email: string;
-  emailVerified: boolean;
-  externalId: string | null;
-  firstName: string | null;
-  id: string;
-  lastName: string | null;
-  lastSignInAt: string | null;
-  locale: string | null;
-  metadata: Record<string, string>;
-  name: string | null;
-  object: "user";
-  profilePictureUrl: string | null;
-  updatedAt: string;
-}
+import type { User } from "@workos-inc/node";
 
-export type AuthenticateResult =
-  | {
-      accessToken: string;
-      refreshToken: string;
-      user: WorkOSUser;
-    }
-  | {
-      authId: string;
-      emailVerificationRequired: true;
-      verifyToken: string;
-    };
+export type WorkOSUser = Pick<
+  User,
+  | "createdAt"
+  | "email"
+  | "emailVerified"
+  | "externalId"
+  | "firstName"
+  | "id"
+  | "lastName"
+  | "lastSignInAt"
+  | "locale"
+  | "metadata"
+  | "name"
+  | "object"
+  | "profilePictureUrl"
+  | "updatedAt"
+>;
 
-export interface CheckEmailResult {
-  exists: boolean;
-  oauthProviders: string[];
+export interface AuthenticateResult {
+  accessToken: string;
+  refreshToken: string;
+  user: WorkOSUser;
 }

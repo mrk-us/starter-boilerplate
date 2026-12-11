@@ -10,7 +10,7 @@ const prodAppUrl = process.env.DESKTOP_APP_URL ?? PLACEHOLDER_APP_URL;
 
 if (prodAppUrl === PLACEHOLDER_APP_URL) {
   process.emitWarning(
-    `DESKTOP_APP_URL is unset — building against the placeholder ${PLACEHOLDER_APP_URL}. Set it before cutting a release.`
+    `DESKTOP_APP_URL is unset, so this build uses the placeholder ${PLACEHOLDER_APP_URL}. Set it before cutting a release.`
   );
 }
 

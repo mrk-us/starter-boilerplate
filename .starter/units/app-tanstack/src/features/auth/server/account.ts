@@ -1,37 +1,15 @@
 import { api } from "@repo/backend/convex/_generated/api";
 import {
-  checkEmailSchema,
   forgotPasswordSchema,
+  resetPasswordSchema,
   signUpSchema,
+  verifyEmailSchema,
 } from "@repo/backend/convex/auth/validation";
-import { getErrorMessage, tryCatch } from "@repo/shared";
 import { createServerFn } from "@tanstack/react-start";
 
 import { getClientProof } from "./client-proof.server";
+import { relayErrorMessage } from "./relay-error-message";
 import { convexHttpClient } from "./user-sync.server";
-
-// Server function errors are serialized to the browser, so send only the parsed
-// message and not the raw Convex request id and source location.
-const relayErrorMessage = async <T>(call: Promise<T>) => {
-  const { data, error } = await tryCatch(call);
-
-  if (error) {
-    throw new Error(getErrorMessage(error));
-  }
-
-  return data;
-};
-
-export const checkEmail = createServerFn({ method: "POST" })
-  .validator(checkEmailSchema)
-  .handler(async ({ data }) =>
-    relayErrorMessage(
-      convexHttpClient.action(api.auth.actions.checkEmailExists, {
-        clientProof: await getClientProof(),
-        email: data.email,
-      })
-    )
-  );
 
 export const createAccount = createServerFn({ method: "POST" })
   .validator(signUpSchema)
@@ -40,7 +18,20 @@ export const createAccount = createServerFn({ method: "POST" })
       convexHttpClient.action(api.auth.actions.createUserAccount, {
         clientProof: await getClientProof(),
         email: data.email,
-        password: data.password,
+        linkToken: data.linkToken,
+      })
+    )
+  );
+
+export const verifySignUpCode = createServerFn({ method: "POST" })
+  .validator(verifyEmailSchema)
+  .handler(async ({ data }) =>
+    relayErrorMessage(
+      convexHttpClient.action(api.auth.actions.verifySignUpCode, {
+        clientProof: await getClientProof(),
+        code: data.code,
+        email: data.email,
+        linkToken: data.linkToken,
       })
     )
   );
@@ -52,6 +43,18 @@ export const requestPasswordReset = createServerFn({ method: "POST" })
       convexHttpClient.action(api.auth.actions.requestPasswordReset, {
         clientProof: await getClientProof(),
         email: data.email,
+      })
+    )
+  );
+
+export const resetPassword = createServerFn({ method: "POST" })
+  .validator(resetPasswordSchema)
+  .handler(async ({ data }) =>
+    relayErrorMessage(
+      convexHttpClient.action(api.auth.actions.resetPasswordWithToken, {
+        clientProof: await getClientProof(),
+        newPassword: data.password,
+        token: data.token,
       })
     )
   );

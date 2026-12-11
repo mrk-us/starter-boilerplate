@@ -2,6 +2,7 @@ import { v } from "convex/values";
 
 import { internalQuery, query } from "../_generated/server";
 import { getAuthenticatedUser, requireUser } from "../auth/helpers";
+import schema from "../schema";
 import {
   createSubscriptionHash,
   getSubscriptionStatusForUser,
@@ -53,4 +54,25 @@ export const getSubscriptionHash = query({
     return await createSubscriptionHash(subscription);
   },
   returns: v.union(v.string(), v.null()),
+});
+
+// More than a page of unresolved failures is an outage to fix in Stripe first
+const UNRESOLVED_FAILURES_LIMIT = 100;
+
+/**
+ * Billing cleanup failures not yet marked resolved, oldest first, for the
+ * owner to run from the Convex dashboard. It returns at most 100; when 100
+ * come back, more may exist, so resolve these and run it again.
+ */
+export const listUnresolvedBillingCleanupFailures = internalQuery({
+  args: {},
+  handler: (ctx) =>
+    ctx.db
+      .query("billingCleanupFailures")
+      .withIndex("by_resolvedAt_and_failedAt", (q) =>
+        q.eq("resolvedAt", undefined)
+      )
+      .order("asc")
+      .take(UNRESOLVED_FAILURES_LIMIT),
+  returns: v.array(schema.doc("billingCleanupFailures")),
 });

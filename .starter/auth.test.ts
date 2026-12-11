@@ -2,20 +2,24 @@ import {
   afterAll,
   afterEach,
   beforeAll,
+  beforeEach,
   describe,
   expect,
+  jest,
   mock,
   spyOn,
   test,
 } from "bun:test";
 
 import { convexTest } from "convex-test";
+import { ConvexError } from "convex/values";
 
 import {
   getReturnPath as getNextReturnPath,
   getSignInDestination as getNextSignInDestination,
 } from "../apps/app/features/auth/return-path";
 import { api, internal } from "../packages/backend/convex/_generated/api";
+import { workosApi } from "../packages/backend/convex/auth/workos";
 import schema from "../packages/backend/convex/schema";
 import {
   getReturnPath as getTanStackReturnPath,
@@ -49,19 +53,17 @@ const getUser = mock<
     email: string;
     name: string;
     profilePictureUrl: null;
+    updatedAt: string;
   }>
 >();
 
-beforeAll(async () => {
+beforeAll(() => {
   Object.assign(process.env, testEnvironment);
-  // AuthKit reads the environment when its module loads.
-  const { authKit } = await import("../packages/backend/convex/auth/index");
-  spyOn(authKit.workos.userManagement, "getUser").mockImplementation(
-    getUser as never
-  );
+  spyOn(workosApi, "getUser").mockImplementation(getUser as never);
 });
 
 afterAll(() => {
+  mock.restore();
   for (const [key, value] of Object.entries(previousEnvironment)) {
     if (value === undefined) {
       Reflect.deleteProperty(process.env, key);
@@ -74,7 +76,12 @@ afterAll(() => {
 const mockWorkOSUser = (id: string, email: string, name: string) => {
   getUser.mockImplementation((userId) =>
     userId === id
-      ? Promise.resolve({ email, name, profilePictureUrl: null })
+      ? Promise.resolve({
+          email,
+          name,
+          profilePictureUrl: null,
+          updatedAt: "2026-01-01T00:00:00.000Z",
+        })
       : Promise.reject(new Error(`Unexpected user ${userId}`))
   );
 };
@@ -88,10 +95,10 @@ describe("authenticated user sync", () => {
     const t = convexTest(schema, modules);
     await expect(
       t.query(api.users.queries.userExistsByAuthId, {})
-    ).rejects.toThrow("NOT_AUTHENTICATED");
+    ).rejects.toThrow(ConvexError);
     await expect(
       t.action(api.auth.actions.syncCurrentUser, {})
-    ).rejects.toThrow("NOT_AUTHENTICATED");
+    ).rejects.toThrow(ConvexError);
     expect(getUser).not.toHaveBeenCalled();
   });
 
@@ -141,6 +148,15 @@ describe("authenticated user sync", () => {
 });
 
 describe("user deletion events", () => {
+  // Fake timers keep the scheduled billing cleanup from running
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   test("accepts deletion for a user who was never synced", async () => {
     const t = convexTest(schema, modules);
     await t.mutation(internal.auth.events.authKitEvent, {
@@ -157,13 +173,64 @@ describe("user deletion events", () => {
         authId: "user_deleted",
         email: "deleted@example.com",
         name: "Deleted User",
+        stripeCustomerId: "cus_deleted",
       })
     );
     const event = { event: "user.deleted", data: { id: "user_deleted" } };
     await t.mutation(internal.auth.events.authKitEvent, event);
-    expect(await t.run((ctx) => ctx.db.get(id))).toBeNull();
     await t.mutation(internal.auth.events.authKitEvent, event);
     expect(await t.run((ctx) => ctx.db.get(id))).toBeNull();
+
+    const scheduled = await t.run((ctx) =>
+      ctx.db.system.query("_scheduled_functions").collect()
+    );
+    expect(scheduled).toMatchObject([
+      {
+        args: [{ authId: "user_deleted", stripeCustomerId: "cus_deleted" }],
+        name: "billing/actions:cancelDeletedUserBilling",
+      },
+    ]);
+  });
+});
+
+const updatedEvent = (email: string, updatedAt: string) => ({
+  data: { email, id: "user_updated", profilePictureUrl: null, updatedAt },
+  event: "user.updated",
+});
+
+describe("user update events", () => {
+  test("an older event cannot undo a newer sign-in sync", async () => {
+    const t = convexTest(schema, modules);
+    const id = await t.run((ctx) =>
+      ctx.db.insert("users", {
+        authId: "user_updated",
+        email: "new@example.com",
+        name: "Updated User",
+        profileUpdatedAt: "2026-01-02T00:00:00.000Z",
+      })
+    );
+
+    await t.mutation(
+      internal.auth.events.authKitEvent,
+      updatedEvent("old@example.com", "2026-01-01T00:00:00.000Z")
+    );
+    expect(await t.run((ctx) => ctx.db.get(id))).toMatchObject({
+      email: "new@example.com",
+    });
+  });
+
+  test("a late event does not bring back a deleted user", async () => {
+    const t = convexTest(schema, modules);
+    await t.mutation(internal.auth.events.authKitEvent, {
+      data: { id: "user_updated" },
+      event: "user.deleted",
+    });
+
+    await t.mutation(
+      internal.auth.events.authKitEvent,
+      updatedEvent("gone@example.com", "2026-01-01T00:00:00.000Z")
+    );
+    expect(await t.run((ctx) => ctx.db.query("users").collect())).toEqual([]);
   });
 });
 

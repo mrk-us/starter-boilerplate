@@ -24,13 +24,9 @@ const geistMono = localFont({
 });
 
 /**
- * The Electron preload has already exposed `window.desktop` by the time any
- * page script runs, so tagging the root element here — before React renders —
- * means desktop styling is applied on the first paint, with no flash and no
- * hydration mismatch (`<html>` is marked `suppressHydrationWarning`).
- *
- * The overlay state is read here too, not just in `DesktopClassSync`: settling
- * it in an effect would let the first paint reserve the wrong titlebar inset.
+ * Tags the root element before React renders, so the first paint already has
+ * the desktop styles and the right titlebar inset. `<html>` is marked
+ * `suppressHydrationWarning`, so this causes no hydration mismatch.
  */
 const DESKTOP_ROOT_CLASS_SCRIPT = `(function(){var d=window.desktop;if(!d)return;var c=document.documentElement.classList;c.add("electron","electron-"+d.platform);var o=navigator.windowControlsOverlay;if(o&&o.visible)c.add("wco");})();`;
 

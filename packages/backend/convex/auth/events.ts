@@ -2,19 +2,21 @@ import { ConvexError } from "convex/values";
 
 import { internal } from "../_generated/api";
 import { ERROR_CODE } from "../errors/constants";
+import { log } from "../log";
+import { removeDeletedUser } from "../users/deletion";
 import { authKit } from "./index";
 
 /**
  * WorkOS webhook event handlers
  * These are backup/sync handlers - primary user creation happens in auth callback
  */
-export const { authKitEvent } = authKit.events({
+export const authKitEventHandlers = {
   /**
    * Email verification requested - send verification email
    */
   "email_verification.created": async (ctx, event) => {
     if (!event) {
-      console.warn("No event data for email_verification.created webhook");
+      log.warn("No event data for email_verification.created webhook");
       return;
     }
 
@@ -37,7 +39,7 @@ export const { authKitEvent } = authKit.events({
    */
   "password_reset.created": async (ctx, event) => {
     if (!event) {
-      console.warn("No event data for password_reset.created webhook");
+      log.warn("No event data for password_reset.created webhook");
       return;
     }
 
@@ -69,12 +71,22 @@ export const { authKitEvent } = authKit.events({
       return;
     }
 
+    const deletedUser = await ctx.db
+      .query("deletedUsers")
+      .withIndex("authId", (q) => q.eq("authId", event.data.id))
+      .unique();
+
+    if (deletedUser) {
+      return;
+    }
+
     // Create user if callback didn't
     await ctx.db.insert("users", {
       authId: event.data.id,
       email: event.data.email,
       name: event.data.firstName ?? "",
       profilePictureUrl: event.data.profilePictureUrl ?? "",
+      profileUpdatedAt: event.data.updatedAt,
       setupComplete: false,
     });
   },
@@ -84,25 +96,14 @@ export const { authKitEvent } = authKit.events({
    */
   "user.deleted": async (ctx, event) => {
     if (!event) {
-      console.error("No event data for user.deleted webhook");
+      log.error("No event data for user.deleted webhook");
       throw new ConvexError({
         code: ERROR_CODE.UNKNOWN,
         message: "Invalid webhook event",
       });
     }
 
-    const user = await ctx.db
-      .query("users")
-      .withIndex("authId", (q) => q.eq("authId", event.data.id))
-      .unique();
-
-    // User may already be deleted or never synced
-    if (!user) {
-      console.warn("User not found for deletion:", event.data.id);
-      return;
-    }
-
-    await ctx.db.delete(user._id);
+    await removeDeletedUser(ctx, event.data.id);
   },
 
   /**
@@ -117,13 +118,32 @@ export const { authKitEvent } = authKit.events({
 
     // User doesn't exist - create them (shouldn't ever run, but just in case)
     if (!user) {
+      const deletedUser = await ctx.db
+        .query("deletedUsers")
+        .withIndex("authId", (q) => q.eq("authId", event.data.id))
+        .unique();
+
+      if (deletedUser) {
+        return;
+      }
+
       await ctx.db.insert("users", {
         authId: event.data.id,
         email: event.data.email,
         name: event.data.firstName ?? "",
         profilePictureUrl: event.data.profilePictureUrl ?? "",
+        profileUpdatedAt: event.data.updatedAt,
         setupComplete: false,
       });
+      return;
+    }
+
+    // The component orders WorkOS events among themselves, but the sign-in
+    // sync can already have stored a newer profile than this event
+    if (
+      user.profileUpdatedAt !== undefined &&
+      event.data.updatedAt <= user.profileUpdatedAt
+    ) {
       return;
     }
 
@@ -140,6 +160,9 @@ export const { authKitEvent } = authKit.events({
     await ctx.db.patch(user._id, {
       email: event.data.email,
       profilePictureUrl: event.data.profilePictureUrl ?? undefined,
+      profileUpdatedAt: event.data.updatedAt,
     });
   },
-});
+} satisfies Partial<Parameters<typeof authKit.events>[0]>;
+
+export const { authKitEvent } = authKit.events(authKitEventHandlers);

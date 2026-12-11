@@ -2,9 +2,6 @@ import { z } from "zod";
 
 import { authSchema } from "../auth/validation";
 
-/**
- * User schema
- */
 export const userSchema = z.object({
   _id: z.string(),
   authId: authSchema.shape.authId,
@@ -17,9 +14,6 @@ export const userSchema = z.object({
   profilePictureUrl: z.string().optional(),
 });
 
-/**
- * Update user name schema
- */
 export const updateUserNameSchema = z.object({
   name: userSchema.shape.name,
 });

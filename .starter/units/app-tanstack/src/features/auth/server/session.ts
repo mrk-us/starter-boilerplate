@@ -1,27 +1,46 @@
 import { api } from "@repo/backend/convex/_generated/api";
-import { signInSchema } from "@repo/backend/convex/auth/validation";
-import { getErrorMessage, tryCatch } from "@repo/shared";
+import type { AuthenticateResult } from "@repo/backend/convex/auth/types";
+import {
+  setPasswordSchema,
+  signInSchema,
+} from "@repo/backend/convex/auth/validation";
 import { createServerFn } from "@tanstack/react-start";
 import { getConfig, sessionEncryption } from "@workos/authkit-session";
 import { getAuthkit } from "@workos/authkit-tanstack-react-start";
 
 import { getClientProof } from "./client-proof.server";
+import { relayErrorMessage } from "./relay-error-message";
 import { convexHttpClient, syncUserToDb } from "./user-sync.server";
 
 /**
- * Signs in with email and password and persists the WorkOS session.
- *
- * AuthKit has no "sign in with these tokens" helper for custom UI, so the
- * session is sealed with the same cookie password and TTL `AuthKitCore` uses
- * and handed to the storage adapter directly. Inside a server function the
- * AuthKit request middleware is active, so `saveSession` routes its
- * `Set-Cookie` through the middleware's pending-header channel and onto the
- * RPC response. Tokens never reach the client.
+ * Persists a WorkOS session. AuthKit has no sign-in-with-tokens helper, so the
+ * session is sealed with the cookie password and TTL `AuthKitCore` uses and
+ * saved through the storage adapter. Tokens never reach the client.
  */
+const saveSession = async (authResponse: AuthenticateResult) => {
+  await syncUserToDb(authResponse.accessToken);
+
+  const authkit = await getAuthkit();
+  const sealedSession = await sessionEncryption.sealData(
+    {
+      accessToken: authResponse.accessToken,
+      impersonator: undefined,
+      refreshToken: authResponse.refreshToken,
+      user: authResponse.user,
+    },
+    { password: getConfig("cookiePassword"), ttl: 0 }
+  );
+
+  // Inside a server function the AuthKit request middleware is active, so it
+  // puts this `Set-Cookie` on the RPC response.
+  await authkit.saveSession(undefined, sealedSession);
+};
+
+/** Signs in with email and password and persists the WorkOS session. */
 export const signIn = createServerFn({ method: "POST" })
   .validator(signInSchema)
   .handler(async ({ data }) => {
-    const { data: authResponse, error } = await tryCatch(
+    const authResponse = await relayErrorMessage(
       convexHttpClient.action(api.auth.actions.authenticateWithPassword, {
         clientProof: await getClientProof(),
         email: data.email,
@@ -29,34 +48,29 @@ export const signIn = createServerFn({ method: "POST" })
       })
     );
 
-    // Server function errors are serialized to the browser, and seroval copies
-    // an error's own properties across, so the raw Convex message (request id
-    // and source location included) must not be attached as a `cause`.
-    if (error) {
-      throw new Error(getErrorMessage(error));
-    }
+    await saveSession(authResponse);
+  });
 
-    if ("emailVerificationRequired" in authResponse) {
-      return {
-        verifyAuthId: authResponse.authId,
-        verifyToken: authResponse.verifyToken,
-      };
-    }
-
-    await syncUserToDb(authResponse.accessToken);
-
-    const authkit = await getAuthkit();
-    const sealedSession = await sessionEncryption.sealData(
-      {
-        accessToken: authResponse.accessToken,
-        impersonator: undefined,
-        refreshToken: authResponse.refreshToken,
-        user: authResponse.user,
-      },
-      { password: getConfig("cookiePassword"), ttl: 0 }
+/**
+ * Sets the first password of a new account with the token its code earned,
+ * and persists the session that follows. `signedIn` is false when the password
+ * is set but sign-in did not work.
+ */
+export const setFirstPassword = createServerFn({ method: "POST" })
+  .validator(setPasswordSchema)
+  .handler(async ({ data }) => {
+    const authResponse = await relayErrorMessage(
+      convexHttpClient.action(api.auth.actions.setFirstPassword, {
+        clientProof: await getClientProof(),
+        password: data.password,
+        token: data.token,
+      })
     );
 
-    await authkit.saveSession(undefined, sealedSession);
+    if (authResponse === null) {
+      return { signedIn: false };
+    }
 
-    return {};
+    await saveSession(authResponse);
+    return { signedIn: true };
   });

@@ -10,14 +10,8 @@ const authFunctions: AuthFunctions = {
 };
 
 /**
- * Auth client configuration
- *
- * Environment variables required:
- * - WORKOS_API_KEY: Your WorkOS API key
- * - WORKOS_ACTION_SECRET: WorkOS Action signing secret or setup placeholder
- * - WORKOS_CLIENT_ID: Your WorkOS client ID
- * - WORKOS_WEBHOOK_SECRET: Your WorkOS webhook secret
- *
+ * Needs WORKOS_API_KEY, WORKOS_CLIENT_ID, WORKOS_WEBHOOK_SECRET and
+ * WORKOS_ACTION_SECRET, the Action signing secret or a setup placeholder.
  */
 
 /**

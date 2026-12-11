@@ -1,8 +1,8 @@
-import { useConvexAction } from "@convex-dev/react-query";
-import { api } from "@repo/backend/convex/_generated/api";
 import { getErrorMessage } from "@repo/shared";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+
+import { resetPassword as resetPasswordAction } from "@/features/auth/server/account";
 
 interface ResetPasswordData {
   password: string;
@@ -12,16 +12,8 @@ interface ResetPasswordData {
 export const useResetPassword = () => {
   const navigate = useNavigate();
 
-  const resetPasswordWithToken = useConvexAction(
-    api.auth.actions.resetPasswordWithToken
-  );
-
   const { mutateAsync, isPending, error } = useMutation({
-    mutationFn: (data: ResetPasswordData) =>
-      resetPasswordWithToken({
-        newPassword: data.password,
-        token: data.token,
-      }),
+    mutationFn: (data: ResetPasswordData) => resetPasswordAction({ data }),
     onSuccess: () => {
       navigate({ search: { notice: "reset" }, to: "/sign-in" });
     },

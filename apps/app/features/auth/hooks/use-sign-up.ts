@@ -2,36 +2,29 @@
 
 import { getErrorMessage } from "@repo/shared";
 import { useMutation } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 
 import { createAccount } from "@/features/auth/server";
 
-interface SignUpData {
-  email: string;
-  password: string;
-}
-
+/**
+ * Starts sign-up, or sends a new code: the server answers the same for every
+ * email and emails the next step. The emailed link's token gives a new code
+ * its own limit.
+ */
 export const useSignUp = () => {
-  const router = useRouter();
-
   const { mutateAsync, isPending, error } = useMutation({
-    mutationFn: async (data: SignUpData) => {
+    mutationFn: async (data: { email: string; linkToken?: string }) => {
       const result = await createAccount(data);
 
       if ("error" in result) {
         throw new Error(result.error);
       }
-
-      return result;
-    },
-    onSuccess: (res) => {
-      router.push(`/verify-email?authId=${res.id}&token=${res.verifyToken}`);
     },
   });
 
   return {
     error: error ? new Error(getErrorMessage(error)) : undefined,
     isPending,
-    signUp: mutateAsync,
+    signUp: (email: string, linkToken?: string) =>
+      mutateAsync({ email, linkToken }),
   };
 };

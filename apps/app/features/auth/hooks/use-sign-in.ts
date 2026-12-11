@@ -2,7 +2,7 @@
 
 import { getErrorMessage } from "@repo/shared";
 import { useMutation } from "@tanstack/react-query";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 
 import {
   getReturnPath,
@@ -16,7 +16,6 @@ interface SignInData {
 }
 
 export const useSignIn = () => {
-  const router = useRouter();
   const searchParams = useSearchParams();
   // Redirect to the original URL after sign in
   const redirect = getReturnPath(searchParams.get("redirect"));
@@ -28,17 +27,8 @@ export const useSignIn = () => {
       if ("error" in result) {
         throw new Error(result.error);
       }
-
-      return result;
     },
-    onSuccess: (result) => {
-      if ("verifyAuthId" in result) {
-        router.push(
-          `/verify-email?authId=${result.verifyAuthId}&token=${result.verifyToken}`
-        );
-        return;
-      }
-
+    onSuccess: () => {
       window.location.href = getSignInDestination(
         redirect,
         window.location.hash

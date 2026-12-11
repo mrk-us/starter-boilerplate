@@ -32,6 +32,8 @@
         ".claude/skills/**",
         "apps/app/README.md",
         "bun.lock",
+        "packages/oxlint-plugin/src/**/*.test.ts",
+        "packages/oxlint-plugin/src/test/**",
         "skills-lock.json",
         "ELECTRON_PLAN.md"
       ]
@@ -44,6 +46,7 @@
         "apps/app/src/features/billing/**",
         "apps/app/src/routes/_authenticated/_setup-complete/account/billing/**",
         "packages/backend/convex/billing/**",
+        "packages/email/emails/billing-cleanup-failure-email.tsx",
         "packages/email/emails/welcome-to-pro-email.tsx"
       ]
     },
@@ -84,8 +87,11 @@
         "packages/backend/convex/auth/**",
         "packages/backend/convex/crons.ts",
         "packages/backend/convex/emails/**",
+        "packages/backend/convex/env.ts",
         "packages/backend/convex/http.ts",
+        "packages/backend/convex/log.ts",
         "packages/backend/convex/ratelimiter.ts",
+        "packages/backend/convex/services.ts",
         "packages/backend/convex/users/**",
         "packages/email/**"
       ]
@@ -439,11 +445,11 @@
       ]
     },
     {
-      "path": "packages/backend/convex/emails/actions.ts",
+      "path": "packages/backend/convex/users/deletion.ts",
       "cases": [
         {
           "when": { "auth": true, "payments": false },
-          "source": ".starter/variants/backend/auth/emails/actions.ts"
+          "source": ".starter/variants/backend/auth/users/deletion.ts"
         }
       ]
     },
@@ -474,9 +480,12 @@
     "root": {
       "oxfmt": "base",
       "oxlint": "base",
+      "@repo/oxlint-plugin": "base",
       "@repo/typescript-config": "base",
       "convex": "convex",
       "convex-test": "template-tooling",
+      "eslint": "base",
+      "eslint-plugin-regexp": "base",
       "husky": "base",
       "turbo": "base",
       "typescript": "base",
@@ -582,6 +591,9 @@
       "@repo/shared": "auth",
       "@types/node": "convex",
       "@workos-inc/node": "auth",
+      "@zxcvbn-ts/core": "auth",
+      "@zxcvbn-ts/language-common": "auth",
+      "@zxcvbn-ts/language-en": "auth",
       "convex": "convex",
       "disposable-email-domains-js": "auth",
       "react": "auth",
@@ -608,6 +620,13 @@
       "react-email": "auth",
       "tailwindcss": "auth",
       "typescript": "auth"
+    },
+    "packages/oxlint-plugin": {
+      "@oxlint/plugins": "base",
+      "@repo/typescript-config": "base",
+      "@types/node": "base",
+      "oxlint": "base",
+      "typescript": "base"
     },
     "packages/shared": {
       "@repo/typescript-config": "base",
@@ -677,7 +696,8 @@
       "stripe": [
         "STRIPE_SECRET_KEY=",
         "STRIPE_WEBHOOK_SECRET=",
-        "STRIPE_PORTAL_CONFIGURATION_ID="
+        "STRIPE_PORTAL_CONFIGURATION_ID=",
+        "BILLING_ALERT_EMAIL="
       ]
     }
   },
@@ -700,7 +720,7 @@
       "events": ["all"]
     },
     "stripe": {
-      "apiVersion": "2026-08-26.dahlia",
+      "apiVersion": "2026-11-18.endive",
       "webhookPath": "/stripe/webhooks",
       "currency": "usd",
       "prices": [

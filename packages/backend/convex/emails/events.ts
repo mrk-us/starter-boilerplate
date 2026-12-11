@@ -2,66 +2,67 @@ import { vOnEmailEventArgs } from "@convex-dev/resend";
 
 import { internal } from "../_generated/api";
 import { internalMutation } from "../_generated/server";
+import { log } from "../log";
 
-/**
- * Handle Resend webhook events
- */
 export const handleResendEventWebhook = internalMutation({
   args: vOnEmailEventArgs,
   handler: async (ctx, args) => {
     switch (args.event.type) {
       case "email.failed": {
-        const eventData = args.event.data as { failed?: { reason?: string } };
-        console.error("Email failed:", {
-          emailId: args.id,
-          reason: eventData.failed?.reason ?? "Unknown",
-          subject: args.event.data.subject,
-          to: args.event.data.to,
-        });
+        log
+          .with({
+            emailId: args.id,
+            reason: args.event.data.failed.reason,
+            subject: args.event.data.subject,
+            to: args.event.data.to,
+          })
+          .error("Email failed:");
 
         const user = await ctx.runQuery(internal.users.queries.getUserByEmail, {
           email: args.event.data.to,
         });
         if (user) {
-          console.error("Failed to send email to user:", user._id);
+          log.error("Failed to send email to user:", user._id);
         }
         break;
       }
 
       case "email.bounced": {
-        console.warn("Email bounced:", {
-          emailId: args.id,
-          subject: args.event.data.subject,
-          to: args.event.data.to,
-        });
+        log
+          .with({
+            emailId: args.id,
+            subject: args.event.data.subject,
+            to: args.event.data.to,
+          })
+          .warn("Email bounced:");
 
         const user = await ctx.runQuery(internal.users.queries.getUserByEmail, {
           email: args.event.data.to,
         });
         if (user) {
-          console.error("Email bounced for user:", {
-            email: user.email,
-            userId: user._id,
-          });
+          log
+            .with({ email: user.email, userId: user._id })
+            .error("Email bounced for user:");
         }
         break;
       }
 
       case "email.complained": {
-        console.warn("Email marked as spam:", {
-          emailId: args.id,
-          subject: args.event.data.subject,
-          to: args.event.data.to,
-        });
+        log
+          .with({
+            emailId: args.id,
+            subject: args.event.data.subject,
+            to: args.event.data.to,
+          })
+          .warn("Email marked as spam:");
 
         const user = await ctx.runQuery(internal.users.queries.getUserByEmail, {
           email: args.event.data.to,
         });
         if (user) {
-          console.error("Spam complaint from user:", {
-            email: user.email,
-            userId: user._id,
-          });
+          log
+            .with({ email: user.email, userId: user._id })
+            .error("Spam complaint from user:");
         }
         break;
       }
@@ -72,7 +73,6 @@ export const handleResendEventWebhook = internalMutation({
       }
 
       default: {
-        // Handle any other event types
         break;
       }
     }
