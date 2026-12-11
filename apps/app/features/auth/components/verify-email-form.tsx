@@ -16,8 +16,13 @@ import { SetPasswordForm } from "./set-password-form";
 
 type FormData = z.infer<typeof verifyEmailSchema>;
 
+type Step =
+  | { step: "code" }
+  | { email: string; step: "password"; token: string };
+
 type ResendStatus =
   | { kind: "idle" }
+  | { kind: "sending" }
   | { kind: "sent"; email: string }
   | { kind: "failed"; message: string };
 
@@ -36,7 +41,7 @@ const CodeStep = ({
   const { verifyEmail } = useVerifyEmail();
   // Sign-up again is how a new code is sent, so it answers alike for every
   // email. The link's token keeps others who spend sign-up from blocking it.
-  const { isPending: isResending, signUp } = useSignUp();
+  const { signUp } = useSignUp();
   const [resendStatus, setResendStatus] = useState<ResendStatus>({
     kind: "idle",
   });
@@ -77,7 +82,7 @@ const CodeStep = ({
       return;
     }
 
-    setResendStatus({ kind: "idle" });
+    setResendStatus({ kind: "sending" });
     const { error } = await tryCatch(signUp(typedEmail, linkToken));
     setResendStatus(
       error
@@ -127,7 +132,11 @@ const CodeStep = ({
         </FieldGroup>
       </Form>
 
-      <button disabled={isResending} onClick={handleResend} type="button">
+      <button
+        disabled={resendStatus.kind === "sending"}
+        onClick={handleResend}
+        type="button"
+      >
         Send a new code
       </button>
 
@@ -156,17 +165,14 @@ export const VerifyEmailForm = () => {
   const email = searchParams.get("email") ?? "";
   const redirect = getReturnPath(searchParams.get("redirect"));
   const linkToken = searchParams.get("token") ?? undefined;
-  const [passwordStep, setPasswordStep] = useState<{
-    email: string;
-    token: string;
-  }>();
+  const [current, setCurrent] = useState<Step>({ step: "code" });
 
-  if (passwordStep) {
+  if (current.step === "password") {
     return (
       <SetPasswordForm
         destination={redirect}
-        email={passwordStep.email}
-        token={passwordStep.token}
+        email={current.email}
+        token={current.token}
       />
     );
   }
@@ -175,7 +181,7 @@ export const VerifyEmailForm = () => {
     <CodeStep
       email={email}
       linkToken={linkToken}
-      onPasswordStep={setPasswordStep}
+      onPasswordStep={(step) => setCurrent({ ...step, step: "password" })}
       redirect={redirect}
     />
   );

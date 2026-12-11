@@ -2,12 +2,13 @@
 
 import { convexQuery, useConvexAction } from "@convex-dev/react-query";
 import { api } from "@repo/backend/convex/_generated/api";
-import { getErrorMessage } from "@repo/shared";
 import { Button } from "@repo/ui/components";
 import { Spinner } from "@repo/ui/components/spinner";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect } from "react";
+
+import { checkoutConfirmation } from "@/features/billing/checkout-confirmation";
 
 const Progress = ({ label }: { label: string }) => (
   <>
@@ -16,18 +17,21 @@ const Progress = ({ label }: { label: string }) => (
   </>
 );
 
+const PROGRESS_LABEL = {
+  confirmed: "Redirecting to billing...",
+  confirming: "Confirming with Stripe...",
+  loading: "Verifying your subscription...",
+  unconfirmed: "Verifying your subscription...",
+} as const;
+
 /**
- * Handles post-checkout subscription sync. When the pre-checkout hash from the
- * URL differs from the current one, the webhook already updated the state, so
- * it redirects at once; when they match, it checks Stripe first. See
+ * Handles post-checkout subscription sync. When the webhook has not updated
+ * the subscription yet, it checks Stripe before it goes to the billing page. See
  * https://raw.githubusercontent.com/t3dotgg/stripe-recommendations/refs/heads/main/README.md
  */
 export const CheckoutSuccessHandler = () => {
   const router = useRouter();
   const preCheckoutHash = useSearchParams().get("preCheckoutHash");
-
-  const [redirecting, setRedirecting] = useState(false);
-  const hasStartedRef = useRef(false);
 
   const { data: currentHash } = useQuery({
     ...convexQuery(api.billing.queries.getSubscriptionHash, {}),
@@ -35,83 +39,43 @@ export const CheckoutSuccessHandler = () => {
     throwOnError: true,
   });
 
-  const {
-    data: syncResult,
-    error: syncError,
-    isPending: isSyncing,
-    mutate: syncFromStripe,
-  } = useMutation({
+  const check = useMutation({
     mutationFn: useConvexAction(api.billing.actions.syncSubscriptionFromStripe),
   });
+  const { mutate: checkWithStripe } = check;
+
+  const confirmation = checkoutConfirmation({
+    check,
+    currentHash,
+    preCheckoutHash,
+  });
+  const { state } = confirmation;
 
   const goToBilling = useCallback(() => {
-    setRedirecting(true);
     router.replace("/account/billing");
   }, [router]);
 
-  // Callbacks given to `mutate` skip a check that finishes after the person
-  // left this page.
-  const verifyWithStripe = useCallback(() => {
-    syncFromStripe(
-      {},
-      {
-        // A failed check stays on this page: the billing page would show the
-        // plan from before the payment until the webhook arrives. Without an
-        // active subscription the billing page shows what Stripe has.
-        onSuccess: (result) => {
-          if (result.success) {
-            goToBilling();
-          }
-        },
-      }
-    );
-  }, [syncFromStripe, goToBilling]);
-
   useEffect(() => {
-    // The hash query can update again while the check runs; it runs once.
-    if (currentHash === undefined || hasStartedRef.current) {
-      return;
-    }
-    hasStartedRef.current = true;
-
-    // A link without the pre-checkout hash has nothing to compare, and a
-    // changed hash means the webhook already updated the subscription.
-    if (!preCheckoutHash || currentHash !== preCheckoutHash) {
-      // oxlint-disable-next-line react/set-state-in-effect -- the redirect status reports the navigation this effect starts once the subscription hash loads.
+    if (state === "unconfirmed") {
+      checkWithStripe({});
+    } else if (state === "confirmed") {
       goToBilling();
-      return;
     }
-
-    verifyWithStripe();
-  }, [currentHash, preCheckoutHash, goToBilling, verifyWithStripe]);
-
-  let error: string | null = null;
-  if (syncError) {
-    error = getErrorMessage(syncError);
-  } else if (syncResult?.success === false) {
-    error = "We could not confirm your subscription with Stripe";
-  }
+  }, [state, checkWithStripe, goToBilling]);
 
   return (
     <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4">
       <div className="flex flex-col items-center gap-2">
-        {redirecting && <Progress label="Redirecting to billing..." />}
-        {!redirecting && isSyncing && (
-          <Progress label="Confirming with Stripe..." />
-        )}
-        {!(redirecting || isSyncing || error) && (
-          <Progress label="Verifying your subscription..." />
-        )}
-        {!redirecting && error && (
+        {confirmation.state === "failed" ? (
           <>
             <p className="text-destructive text-sm" role="alert">
-              {error}
+              {confirmation.message}
             </p>
             <p className="text-muted-foreground text-sm">
               If you paid, your plan updates within a few minutes.
             </p>
             <div className="mt-2 flex gap-2">
-              <Button onClick={verifyWithStripe} variant="default">
+              <Button onClick={() => checkWithStripe({})} variant="default">
                 Try again
               </Button>
               <Button onClick={goToBilling} variant="outline">
@@ -119,6 +83,8 @@ export const CheckoutSuccessHandler = () => {
               </Button>
             </div>
           </>
+        ) : (
+          <Progress label={PROGRESS_LABEL[confirmation.state]} />
         )}
       </div>
     </div>

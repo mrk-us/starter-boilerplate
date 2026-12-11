@@ -6,7 +6,6 @@ import "@repo/ui/globals.css";
 import localFont from "next/font/local";
 
 import { AuthProvider } from "@/features/auth/providers/auth";
-import { SetupGuard } from "@/features/auth/providers/setup-guard";
 import { DesktopClassSync } from "@/features/shared/components/desktop-class-sync";
 import { ElectronWindow } from "@/features/shared/components/electron-window";
 import { ConvexClientProvider } from "@/features/shared/providers/convex";
@@ -61,10 +60,8 @@ export default function RootLayout({
           <ConvexClientProvider>
             <ThemeProvider>
               <AuthProvider>
-                <SetupGuard>
-                  <ConditionalUserMenu />
-                  {children}
-                </SetupGuard>
+                <ConditionalUserMenu />
+                {children}
               </AuthProvider>
             </ThemeProvider>
           </ConvexClientProvider>

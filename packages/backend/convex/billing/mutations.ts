@@ -5,10 +5,8 @@ import { components, internal } from "../_generated/api";
 import type { MutationCtx } from "../_generated/server";
 import { internalMutation } from "../_generated/server";
 import { fromAddress, resend } from "../emails/index";
-import {
-  BILLING_LOCK_DURATION_MS,
-  ENDED_SUBSCRIPTION_STATUSES,
-} from "./constants";
+import { BILLING_LOCK_DURATION_MS } from "./constants";
+import { canStillCharge } from "./subscription";
 
 /**
  * Internal mutation: Update user's Stripe customer ID
@@ -175,7 +173,7 @@ export const recordBillingCleanupFailure = internalMutation({
       ...args,
       failedAt: Date.now(),
       subscriptionIds: stored
-        .filter(({ status }) => !ENDED_SUBSCRIPTION_STATUSES.includes(status))
+        .filter(canStillCharge)
         .map(({ stripeSubscriptionId }) => stripeSubscriptionId),
     };
 

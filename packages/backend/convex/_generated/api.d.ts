@@ -27,6 +27,7 @@ import type * as billing_index from "../billing/index.js";
 import type * as billing_mutations from "../billing/mutations.js";
 import type * as billing_queries from "../billing/queries.js";
 import type * as billing_stripe from "../billing/stripe.js";
+import type * as billing_subscription from "../billing/subscription.js";
 import type * as billing_types from "../billing/types.js";
 import type * as billing_validation from "../billing/validation.js";
 import type * as crons from "../crons.js";
@@ -73,6 +74,7 @@ declare const fullApi: ApiFromModules<{
   "billing/mutations": typeof billing_mutations;
   "billing/queries": typeof billing_queries;
   "billing/stripe": typeof billing_stripe;
+  "billing/subscription": typeof billing_subscription;
   "billing/types": typeof billing_types;
   "billing/validation": typeof billing_validation;
   crons: typeof crons;

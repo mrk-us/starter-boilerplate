@@ -19,7 +19,7 @@ export const GET = async (request: NextRequest) => {
         status: 307,
       }),
     onSuccess: async ({ accessToken, state }) => {
-      // Sync user to Convex DB (SetupGuard handles redirect to /setup for new users)
+      // Sync user to Convex DB (AuthProvider handles redirect to /setup for new users)
       await syncUserToDb(accessToken);
       returnPath = state;
     },

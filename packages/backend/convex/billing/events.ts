@@ -4,10 +4,8 @@ import type Stripe from "stripe";
 
 import { internal } from "../_generated/api";
 import { log } from "../log";
-import {
-  PRO_SUBSCRIPTION_STATUSES,
-  STRIPE_PRICE_LOOKUP_KEY,
-} from "./constants";
+import { STRIPE_PRICE_LOOKUP_KEY } from "./constants";
+import { subscriptionPhase } from "./subscription";
 
 type ActionCtx = GenericActionCtx<GenericDataModel>;
 
@@ -25,7 +23,7 @@ const welcomeProSubscription = async (
     priceLookupKey === STRIPE_PRICE_LOOKUP_KEY.PRO_MONTHLY ||
     priceLookupKey === STRIPE_PRICE_LOOKUP_KEY.PRO_YEARLY;
 
-  if (!proPlan || !PRO_SUBSCRIPTION_STATUSES.includes(subscription.status)) {
+  if (!proPlan || subscriptionPhase(subscription.status) !== "access") {
     return;
   }
 
@@ -58,7 +56,7 @@ export const stripeEventHandlers: StripeEventHandlers = {
 
     if (
       previous?.status !== undefined &&
-      !PRO_SUBSCRIPTION_STATUSES.includes(previous.status)
+      subscriptionPhase(previous.status) !== "access"
     ) {
       await welcomeProSubscription(ctx, subscription);
     }

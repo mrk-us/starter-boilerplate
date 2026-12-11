@@ -43,6 +43,7 @@ export {
   ComboboxValue,
   useComboboxAnchor,
 } from "./combobox";
+export { ConfirmDialog } from "./confirm-dialog";
 export {
   Dialog,
   DialogClose,
