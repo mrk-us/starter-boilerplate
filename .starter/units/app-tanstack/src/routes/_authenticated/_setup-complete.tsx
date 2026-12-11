@@ -11,26 +11,20 @@ import { useCurrentUser } from "@/features/user/hooks";
  * after the user document has loaded, rather than in `beforeLoad`.
  */
 const SetupCompleteLayout = () => {
-  const { error, isAuthenticated, isLoading, refetch, user } = useCurrentUser();
+  const { refetch, state } = useCurrentUser();
   const navigate = useNavigate();
-  // A failed auth bootstrap resolves to "not authenticated" rather than
-  // "loading", and a failed lookup has no profile. Neither must push an
-  // onboarded user onto the setup form.
-  const lookupFailed = error !== null && user === null;
-  const needsSetup =
-    !(isLoading || lookupFailed) && isAuthenticated && !user?.setupComplete;
 
   useEffect(() => {
-    if (needsSetup) {
+    if (state === "needsSetup") {
       navigate({ replace: true, to: "/setup" });
     }
-  }, [navigate, needsSetup]);
+  }, [navigate, state]);
 
-  if (lookupFailed) {
+  if (state === "failed") {
     return <ErrorPage onRetry={() => refetch()} />;
   }
 
-  if (isLoading || needsSetup) {
+  if (state === "loading" || state === "needsSetup" || state === "signedOut") {
     return <SectionSpinner />;
   }
 

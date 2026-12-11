@@ -3,19 +3,21 @@
 import { Button } from "@repo/ui/components";
 import { FormErrorContent } from "@repo/ui/components/form/form-errors";
 import { IconBrandGoogle } from "@tabler/icons-react";
+import { useMutation } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
 
 import {
   getReturnPath,
   getSignInDestination,
 } from "@/features/auth/return-path";
 import { getGoogleOAuthAuthorizationUrl } from "@/features/auth/server";
+import { useLeavePage } from "@/features/shared/hooks/use-leave-page";
 
 export const OAuthButtons = ({ callbackError }: { callbackError?: string }) => {
   const searchParams = useSearchParams();
   const [error, setError] = useState<string | undefined>();
-  const [isPending, startTransition] = useTransition();
+  const { isLeaving, leavePage } = useLeavePage();
 
   // Screen readers skip an alert that is already in the page when it loads, so
   // the callback error is added after hydration rather than rendered on the server.
@@ -24,32 +26,29 @@ export const OAuthButtons = ({ callbackError }: { callbackError?: string }) => {
     setError(callbackError);
   }, [callbackError]);
 
-  const handleOAuth = () => {
-    startTransition(async () => {
-      setError(undefined);
-      try {
-        const authorizationUrl = await getGoogleOAuthAuthorizationUrl(
-          getSignInDestination(
-            getReturnPath(searchParams.get("redirect")),
-            window.location.hash
-          )
-        );
+  const { isPending, mutate: signInWithGoogle } = useMutation({
+    mutationFn: async () => {
+      const authorizationUrl = await getGoogleOAuthAuthorizationUrl(
+        getSignInDestination(
+          getReturnPath(searchParams.get("redirect")),
+          window.location.hash
+        )
+      );
 
-        // A top-level redirect keeps the authorization flow in the current
-        // browser session. Popups can be blocked or open in another session.
-        window.location.assign(authorizationUrl);
-      } catch {
-        setError("We couldn't start sign-in. Please try again.");
-      }
-    });
-  };
+      // A top-level redirect keeps the authorization flow in the current
+      // browser session. Popups can be blocked or open in another session.
+      leavePage(authorizationUrl);
+    },
+    onError: () => setError("We couldn't start sign-in. Please try again."),
+    onMutate: () => setError(undefined),
+  });
 
   return (
     <div className="flex flex-col gap-2">
       <Button
         className="w-full"
-        disabled={isPending}
-        onClick={handleOAuth}
+        onClick={() => signInWithGoogle()}
+        pending={isPending || isLeaving}
         type="button"
       >
         <IconBrandGoogle className="fill-primary-foreground/25 size-4 stroke-none" />

@@ -1,4 +1,3 @@
-import { SUBSCRIPTION_PLAN } from "@repo/backend/convex/billing/constants";
 import { tryCatch } from "@repo/shared/utils";
 import { Button } from "@repo/ui/components";
 
@@ -8,10 +7,10 @@ import {
 } from "@/features/billing/hooks";
 
 export const ResumeSubscription = () => {
-  const { plan, cancelAtPeriodEnd, isLoading } = useSubscription();
+  const { state } = useSubscription();
   const { reactivate, isPending, error } = useReactivateSubscription();
 
-  if (isLoading || plan !== SUBSCRIPTION_PLAN.PRO || !cancelAtPeriodEnd) {
+  if (state !== "cancelling") {
     return null;
   }
 

@@ -33,16 +33,25 @@ const SIGN_IN_NOTICES = new Map([
   ],
 ]);
 
-type Step = "email" | "password";
+interface Step {
+  email: string;
+  name: "email" | "password";
+}
 
 // Every email gets the same password step, so the page never shows whether
 // an address has an account.
-const EmailStep = ({ onSuccess }: { onSuccess: (email: string) => void }) => {
+const EmailStep = ({
+  email,
+  onSuccess,
+}: {
+  email: string;
+  onSuccess: (email: string) => void;
+}) => {
   type EmailFormData = z.infer<typeof checkEmailSchema>;
 
   const form = useAppForm({
     defaultValues: {
-      email: "",
+      email,
     } satisfies EmailFormData as EmailFormData,
     onSubmit: ({ value }) => onSuccess(value.email),
     validators: {
@@ -183,17 +192,7 @@ export const SignInForm = () => {
     redirect,
   } = useSearch({ from: "/_auth/sign-in" });
   const notice = SIGN_IN_NOTICES.get(noticeKey ?? "");
-  const [step, setStep] = useState<Step>("email");
-  const [email, setEmail] = useState("");
-  const handleEmailSuccess = (enteredEmail: string) => {
-    setEmail(enteredEmail);
-    setStep("password");
-  };
-
-  const handleReset = () => {
-    setEmail("");
-    setStep("email");
-  };
+  const [step, setStep] = useState<Step>({ email: "", name: "email" });
 
   return (
     <AuthCard
@@ -216,10 +215,19 @@ export const SignInForm = () => {
         </output>
       )}
 
-      {step === "email" && <EmailStep onSuccess={handleEmailSuccess} />}
+      {step.name === "email" && (
+        <EmailStep
+          email={step.email}
+          onSuccess={(email) => setStep({ email, name: "password" })}
+        />
+      )}
 
-      {step === "password" && (
-        <PasswordStep email={email} onReset={handleReset} redirect={redirect} />
+      {step.name === "password" && (
+        <PasswordStep
+          email={step.email}
+          onReset={() => setStep({ ...step, name: "email" })}
+          redirect={redirect}
+        />
       )}
 
       <FieldSeparator>or</FieldSeparator>

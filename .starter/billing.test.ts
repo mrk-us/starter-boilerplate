@@ -14,6 +14,7 @@ import {
 import { convexTest } from "convex-test";
 import { ConvexError } from "convex/values";
 
+import { checkoutConfirmation } from "../apps/app/features/billing/checkout-confirmation";
 import { internal } from "../packages/backend/convex/_generated/api";
 import type { ActionCtx } from "../packages/backend/convex/_generated/server";
 import {
@@ -174,43 +175,82 @@ describe("welcome to Pro email", () => {
   });
 });
 
-const statusFor = (...statuses: string[]) =>
+const subscriptionFor = (
+  ...rows: { cancelAtPeriodEnd?: boolean; status: string }[]
+) =>
   getSubscriptionStatusForUser(
     {
       runQuery: () =>
         Promise.resolve(
-          statuses.map((status) => ({
+          rows.map((row) => ({
             cancelAtPeriodEnd: false,
             currentPeriodEnd: 2_000_000_000,
             priceId: "price_test",
-            status,
+            ...row,
           }))
         ),
     } as never,
     "user_test"
   );
 
-describe("subscription status", () => {
-  test("a failed payment gives no Pro access but keeps the status", async () => {
-    const statuses = ["past_due", "unpaid", "paused"];
-    const results = await Promise.all(statuses.map((s) => statusFor(s)));
-    expect(results).toMatchObject(
-      statuses.map((status) => ({ plan: "free", status }))
-    );
+describe("subscription state", () => {
+  test.each([
+    ["active", "active"],
+    ["trialing", "active"],
+    ["past_due", "paymentDue"],
+    ["unpaid", "paymentDue"],
+    ["paused", "paymentDue"],
+    ["incomplete", "free"],
+    ["incomplete_expired", "free"],
+    ["canceled", "free"],
+    ["added_by_stripe_later", "free"],
+  ])("a subscription that is %s is %s", async (status, state) => {
+    expect(await subscriptionFor({ status })).toMatchObject({ state });
+  });
+
+  test.each([
+    ["active", "cancelling"],
+    ["past_due", "paymentDue"],
+  ])("one that is %s and set to cancel is %s", async (status, state) => {
+    expect(
+      await subscriptionFor({ cancelAtPeriodEnd: true, status })
+    ).toMatchObject({ state });
   });
 
   test("Pro access takes priority over a failed payment", async () => {
-    expect(await statusFor("past_due", "active")).toMatchObject({
-      plan: "pro",
-      status: "active",
-    });
+    expect(
+      await subscriptionFor({ status: "past_due" }, { status: "active" })
+    ).toMatchObject({ state: "active" });
+  });
+});
+
+describe("checkout confirmation", () => {
+  const pending = { currentHash: "before", preCheckoutHash: "before" };
+
+  test("asks Stripe only while the subscription is as it was", () => {
+    const check = { status: "idle" } as const;
+    expect(
+      [
+        { ...pending, currentHash: undefined },
+        pending,
+        { ...pending, currentHash: "after" },
+        { ...pending, preCheckoutHash: null },
+      ].map((hashes) => checkoutConfirmation({ ...hashes, check }).state)
+    ).toEqual(["loading", "unconfirmed", "confirmed", "confirmed"]);
   });
 
-  test("an ended subscription gives no status", async () => {
-    expect(await statusFor("canceled")).toMatchObject({
-      plan: "free",
-      status: null,
-    });
+  test("a failed check stays until the webhook arrives", () => {
+    const failures = [
+      { error: new Error("offline"), status: "error" },
+      { data: { success: false }, status: "success" },
+    ] as const;
+
+    for (const check of failures) {
+      expect(checkoutConfirmation({ ...pending, check }).state).toBe("failed");
+      expect(
+        checkoutConfirmation({ ...pending, check, currentHash: "after" }).state
+      ).toBe("confirmed");
+    }
   });
 });
 

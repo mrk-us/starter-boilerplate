@@ -1,9 +1,19 @@
 import { v } from "convex/values";
 
-export const subscriptionSchema = v.object({
-  cancelAtPeriodEnd: v.boolean(),
-  currentPeriodEnd: v.union(v.string(), v.null()),
-  interval: v.union(v.literal("month"), v.literal("year"), v.null()),
-  plan: v.union(v.literal("free"), v.literal("pro")),
-  status: v.union(v.string(), v.null()),
-});
+/**
+ * A person's subscription, as one of its states. A failed payment is
+ * "paymentDue" even when the subscription is also set to cancel.
+ */
+export const subscriptionSchema = v.union(
+  v.object({ state: v.literal("free") }),
+  v.object({
+    currentPeriodEnd: v.union(v.string(), v.null()),
+    interval: v.union(v.literal("month"), v.literal("year")),
+    state: v.union(
+      v.literal("active"),
+      v.literal("cancelling"),
+      v.literal("paymentDue")
+    ),
+    stripeStatus: v.string(),
+  })
+);

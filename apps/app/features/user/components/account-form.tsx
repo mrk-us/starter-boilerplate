@@ -3,16 +3,8 @@
 import { updateUserNameSchema } from "@repo/backend/convex/users/validation";
 import { toDisplayError, tryCatch } from "@repo/shared/utils";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
   Button,
+  ConfirmDialog,
   Form,
   FormSubmit,
   useAppForm,
@@ -22,6 +14,7 @@ import {
   AvatarFallback,
   AvatarImage,
 } from "@repo/ui/components/avatar";
+import { FormErrorContent } from "@repo/ui/components/form/form-errors";
 import { IconUser } from "@tabler/icons-react";
 import type { z } from "zod";
 
@@ -40,8 +33,10 @@ export const AccountForm = () => {
 
   const {
     deleteAccount,
-    isPending: isDeletingUser,
-    error: deleteUserError,
+    finishSignOut,
+    isDeleted,
+    isSigningOut,
+    signOutError,
   } = useDeleteAccount();
 
   // Get initials from name for fallback
@@ -68,10 +63,18 @@ export const AccountForm = () => {
     },
   });
 
-  const handleDeleteAccount = async () => {
-    // The hook keeps the error, and the dialog shows it
-    await tryCatch(deleteAccount());
-  };
+  if (isDeleted) {
+    return (
+      <main className="mx-auto flex max-w-md flex-col items-center justify-center gap-4 p-6 text-center">
+        <h1>Your account was deleted</h1>
+        <p className="text-muted-foreground text-sm">Sign out to finish.</p>
+        <FormErrorContent errors={signOutError} />
+        <Button onClick={finishSignOut} pending={isSigningOut} type="button">
+          Sign out
+        </Button>
+      </main>
+    );
+  }
 
   return (
     <main className="mx-auto flex max-w-md flex-col items-center justify-center gap-10 p-6">
@@ -111,37 +114,14 @@ export const AccountForm = () => {
         </form.Subscribe>
       </Form>
 
-      <AlertDialog>
-        <AlertDialogTrigger render={<Button />}>
-          Delete Account
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete your account?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This permanently deletes your account and cancels any
-              subscription. You can&apos;t undo this.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          {deleteUserError && (
-            <p className="text-destructive text-sm" role="alert">
-              {deleteUserError}
-            </p>
-          )}
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeletingUser}>
-              Keep Account
-            </AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              disabled={isDeletingUser}
-              onClick={handleDeleteAccount}
-            >
-              {isDeletingUser ? "Deleting..." : "Yes, Delete"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        cancelLabel="Keep Account"
+        confirmLabel="Yes, Delete"
+        description="This permanently deletes your account and cancels any subscription. You can't undo this."
+        onConfirm={deleteAccount}
+        title="Delete your account?"
+        trigger={<Button>Delete Account</Button>}
+      />
     </main>
   );
 };

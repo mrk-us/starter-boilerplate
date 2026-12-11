@@ -1,29 +1,27 @@
 import { convexQuery } from "@convex-dev/react-query";
 import { api } from "@repo/backend/convex/_generated/api";
-import { useQuery } from "@tanstack/react-query";
+import { useMutationState, useQuery } from "@tanstack/react-query";
 import { useConvexAuth } from "convex/react";
 
-export const useCurrentUser = () => {
-  const { isLoading: isAuthLoading, isAuthenticated } = useConvexAuth();
+import { toCurrentUser } from "@/features/user/current-user";
 
-  const {
-    data: user,
-    error,
-    isPending,
-    refetch,
-  } = useQuery({
+import { DELETE_ACCOUNT_KEY } from "./use-delete-account";
+
+export const useCurrentUser = () => {
+  const auth = useConvexAuth();
+  const query = useQuery({
     ...convexQuery(api.users.queries.getCurrentUser, {}),
-    enabled: isAuthenticated,
+    enabled: auth.isAuthenticated,
+  });
+  const deletions = useMutationState({
+    filters: {
+      mutationKey: DELETE_ACCOUNT_KEY,
+      predicate: ({ state }) => state.status !== "error",
+    },
   });
 
-  // Loading if auth is loading OR (authenticated but query pending)
-  const isLoading = isAuthLoading || (isAuthenticated && isPending);
-
   return {
-    error,
-    isAuthenticated,
-    isLoading,
-    refetch,
-    user: user ?? null,
+    ...toCurrentUser({ auth, isDeletingAccount: deletions.length > 0, query }),
+    refetch: query.refetch,
   };
 };

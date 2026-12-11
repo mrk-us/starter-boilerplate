@@ -6,6 +6,8 @@ import type { StripePriceLookupKey } from "@repo/backend/convex/billing/types";
 import { getErrorMessage } from "@repo/shared";
 import { useMutation } from "@tanstack/react-query";
 
+import { useLeavePage } from "@/features/shared/hooks/use-leave-page";
+
 interface CheckoutOptions {
   priceLookupKey: StripePriceLookupKey;
   successUrl?: string;
@@ -22,6 +24,7 @@ const getDefaultSuccessUrl = (): string =>
  * Checkout with Stripe
  */
 export const useCheckout = () => {
+  const { isLeaving, leavePage } = useLeavePage();
   const generateCheckoutLink = useConvexAction(
     api.billing.actions.generateCheckoutLink
   );
@@ -37,14 +40,12 @@ export const useCheckout = () => {
     onError: (err) => {
       console.error("Checkout failed:", getErrorMessage(err));
     },
-    onSuccess: ({ url }) => {
-      window.location.href = url;
-    },
+    onSuccess: ({ url }) => leavePage(url),
   });
 
   return {
     checkout: mutate,
     error: error ? getErrorMessage(error) : null,
-    isPending,
+    isPending: isPending || isLeaving,
   };
 };

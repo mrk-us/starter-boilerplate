@@ -30,15 +30,21 @@ export default defineSchema({
   // WorkOS IDs of accounts that sign-up created without a password. Setting
   // the first password removes the row, and a call that finds no row cannot
   // set one, so only the password reset flow can replace a password.
-  pendingPasswords: defineTable({
-    authId: v.string(),
-    // When the daily cleanup may delete the account if it stays unverified:
-    // 7 days after sign-up or its latest code. Null once the email is verified
-    // or the owner got in, as such an account is never deleted.
-    cleanupAt: v.union(v.number(), v.null()),
-  })
+  pendingPasswords: defineTable(
+    v.union(
+      v.object({
+        authId: v.string(),
+        // When the daily cleanup may delete the account: 7 days after sign-up
+        // or its latest code
+        cleanupAt: v.number(),
+        state: v.literal("unverified"),
+      }),
+      // The email is verified or the owner got in, so it is never deleted
+      v.object({ authId: v.string(), state: v.literal("confirmed") })
+    )
+  )
     .index("authId", ["authId"])
-    .index("by_cleanupAt", ["cleanupAt"]),
+    .index("by_state_and_cleanupAt", ["state", "cleanupAt"]),
   // WorkOS IDs of deleted users. A profile sync that read the WorkOS user
   // before the deletion must not create the record again afterwards.
   deletedUsers: defineTable({
