@@ -3,11 +3,9 @@
 import { useEffect } from "react";
 
 /**
- * Keeps the `wco` root class in step with the Window Controls Overlay, whose
- * visibility follows window state at runtime — entering fullscreen hides it.
- * The initial value is already set pre-hydration in the root layout, so this
- * only handles later changes. The overlay's geometry reaches components through
- * the `--titlebar-*` CSS variables rather than from here.
+ * Keeps the `wco` root class in step with the Window Controls Overlay, which
+ * entering fullscreen hides. The root layout sets the first value before
+ * hydration, so this handles only later changes.
  */
 export const DesktopClassSync = () => {
   useEffect(() => {

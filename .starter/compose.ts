@@ -668,28 +668,6 @@ const workspaceDescription = (selection: ResolvedSelection): string => {
   return lines.join("\n");
 };
 
-const workspaceGuidance = (
-  selection: ResolvedSelection
-): [string, string][] => {
-  const guidance: [string, string][] = [];
-  if (selection.app && selection.framework) {
-    guidance.push(["apps/app", selection.framework]);
-  }
-  if (selection.electron) {
-    guidance.push(["apps/desktop", "electron"]);
-  }
-  if (selection.marketing) {
-    guidance.push(["apps/web", "next"]);
-  }
-  if (selection.database) {
-    guidance.push(["packages/backend", "convex"]);
-  }
-  if (selection.auth) {
-    guidance.push(["packages/email", "email"]);
-  }
-  return guidance;
-};
-
 const requiredMatch = (
   source: string,
   pattern: RegExp,
@@ -716,6 +694,11 @@ const projectConstraints = (
   if (generatedFiles.length > 0) {
     constraints.push(
       `Generated files are not edited by hand: ${joinList(generatedFiles, "and")}.`
+    );
+  }
+  if (selection.framework === "tanstack") {
+    constraints.push(
+      "TanStack packages ship their own agent skills. From `apps/app`, find one for the task with `bunx --no-install intent list` and read it with `bunx --no-install intent load <package>#<skill>`."
     );
   }
   if (selection.database) {
@@ -757,9 +740,6 @@ const rootAgentInstructions = async (
     );
   }
 
-  const guidedWorkspaces = workspaceGuidance(selection).map(
-    ([workspace]) => `\`${workspace}\``
-  );
   const commands = [
     "- `bun run check` - Oxlint and Oxfmt through Ultracite. The Husky pre-commit hook runs `ultracite fix` on staged files and blocks the commit on errors it cannot fix.",
     "- `bun run fix` - Apply lint fixes and formatting.",
@@ -770,7 +750,7 @@ const rootAgentInstructions = async (
   ];
   const constraints = projectConstraints(selection, minimumNodeMajor);
   const sections = [
-    `# ${PROJECT_TITLE}\n\nBun ${bunVersion} Turborepo. Read the workspace \`AGENTS.md\` in ${joinList(guidedWorkspaces, "or")} before editing there.`,
+    `# ${PROJECT_TITLE}\n\nBun ${bunVersion} Turborepo.`,
     `## Workspaces\n\n${workspaceDescription(selection)}\n\nReuse \`packages/ui\` primitives in the apps and leave their internal styles alone unless asked.`,
     `## Commands\n\n${commands.join("\n")}`,
     ...(constraints.length > 0
@@ -805,22 +785,6 @@ const writeAgentInstructions = async (
     await rootAgentInstructions(selection)
   );
   await symlink("AGENTS.md", nodePath.join(destination, "CLAUDE.md"));
-
-  await Promise.all(
-    workspaceGuidance(selection).map(async ([workspace, seed]) => {
-      const workspaceRoot = nodePath.join(destination, workspace);
-      await copyPath(
-        nodePath.join(
-          REPOSITORY_ROOT,
-          ".starter/agent-guidance",
-          seed,
-          "AGENTS.md"
-        ),
-        nodePath.join(workspaceRoot, "AGENTS.md")
-      );
-      await symlink("AGENTS.md", nodePath.join(workspaceRoot, "CLAUDE.md"));
-    })
-  );
 };
 
 const writeTurboConfig = async (

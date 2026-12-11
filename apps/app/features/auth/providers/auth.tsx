@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import type { ReactNode } from "react";
 
 import { useReloadOnLostSession } from "@/features/auth/hooks/use-reload-on-lost-session";
+import { ErrorPage } from "@/features/shared/components/error-page";
 import { SectionSpinner } from "@/features/shared/components/section-spinner";
 import { useCurrentUser } from "@/features/user/hooks";
 import { isPublicPath, isSetupPath } from "@/lib/routes";
@@ -17,7 +18,7 @@ import { isPublicPath, isSetupPath } from "@/lib/routes";
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const router = useRouter();
   const pathname = usePathname();
-  const { user, isLoading, isAuthenticated } = useCurrentUser();
+  const { error, isAuthenticated, isLoading, refetch, user } = useCurrentUser();
   useReloadOnLostSession();
 
   const isAuthPage = isPublicPath(pathname);
@@ -45,6 +46,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // Wait for auth to resolve
   if (isLoading) {
     return <SectionSpinner />;
+  }
+
+  // Without the profile, SetupGuard would send an onboarded user to setup
+  if (error && !user) {
+    return <ErrorPage onRetry={() => refetch()} />;
   }
 
   // Not authenticated - middleware redirects

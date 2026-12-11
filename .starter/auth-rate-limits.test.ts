@@ -14,10 +14,12 @@ import { convexTest } from "convex-test";
 import { api } from "../packages/backend/convex/_generated/api";
 import {
   createClientProof,
-  createVerifyToken,
+  createEmailLinkToken,
 } from "../packages/backend/convex/auth/proofs";
+import { workosApi } from "../packages/backend/convex/auth/workos";
 import { rateLimiter } from "../packages/backend/convex/ratelimiter";
 import schema from "../packages/backend/convex/schema";
+import { ExternalServiceError } from "../packages/backend/convex/services";
 
 const modules = {
   "./_generated/server.js": () =>
@@ -39,59 +41,66 @@ const previousEnvironment = Object.fromEntries(
   Object.keys(testEnvironment).map((key) => [key, process.env[key]])
 );
 
+const unexpectedCall = () =>
+  Promise.reject(new Error("Unexpected WorkOS call"));
+const noUsers = () => Promise.resolve({ data: [] });
+
 const workos = {
   authenticateWithPassword: mock(),
-  createPasswordReset: mock(() => Promise.resolve({})),
-  createUser: mock(() =>
-    Promise.resolve({ emailVerified: false, id: "user_new" })
-  ),
-  getUserIdentities: mock(() => Promise.resolve([])),
-  listUsers: mock(() => Promise.resolve({ data: [{ id: "user_victim" }] })),
-  sendVerificationEmail: mock(() => Promise.resolve({})),
+  createUser: mock(unexpectedCall),
+  getUser: mock(unexpectedCall),
+  listUsers: mock(noUsers),
+  resetPassword: mock(unexpectedCall),
+  verifyEmail: mock(),
 };
 const limitCalls: { key?: string; name: string }[] = [];
+const credits: { key?: string; name: string }[] = [];
 let exhausted: string[] = [];
 
-const rateLimitResult = (name: string) =>
-  Promise.resolve(
-    exhausted.includes(name)
-      ? { ok: false as const, retryAfter: 60_000 }
-      : { ok: true as const, retryAfter: undefined }
-  );
+// The actions log each refusal, which these tests cause on purpose
+const quietLogs = ["error", "warn"] as const;
 
-beforeAll(async () => {
+beforeAll(() => {
   Object.assign(process.env, testEnvironment);
-  // AuthKit reads the environment when its module loads.
-  const { authKit } = await import("../packages/backend/convex/auth/index");
-
   for (const [name, implementation] of Object.entries(workos)) {
-    spyOn(
-      authKit.workos.userManagement,
-      name as keyof typeof workos
-    ).mockImplementation(implementation as never);
+    spyOn(workosApi, name as keyof typeof workos).mockImplementation(
+      implementation as never
+    );
   }
-
+  for (const level of quietLogs) {
+    spyOn(console, level).mockImplementation(() => {});
+  }
   spyOn(rateLimiter, "limit").mockImplementation(((
     _ctx: unknown,
     name: string,
     options?: { key?: string }
   ) => {
     limitCalls.push({ key: options?.key, name });
-    return rateLimitResult(name);
+    return Promise.resolve(
+      exhausted.includes(name)
+        ? { ok: false, retryAfter: 60_000 }
+        : { ok: true, retryAfter: undefined }
+    );
   }) as never);
-  spyOn(rateLimiter, "check").mockImplementation(((
+  spyOn(rateLimiter, "credit").mockImplementation(((
     _ctx: unknown,
-    name: string
-  ) => rateLimitResult(name)) as never);
+    name: string,
+    options?: { key?: string }
+  ) => {
+    credits.push({ key: options?.key, name });
+    return Promise.resolve();
+  }) as never);
 });
 
 afterEach(() => {
   exhausted = [];
   limitCalls.length = 0;
+  credits.length = 0;
   for (const implementation of Object.values(workos)) {
     implementation.mockClear();
   }
   workos.authenticateWithPassword.mockReset();
+  workos.verifyEmail.mockReset();
 });
 
 afterAll(() => {
@@ -107,6 +116,24 @@ afterAll(() => {
 
 const limitNames = () => limitCalls.map(({ name }) => name);
 
+const failure = (reason: ExternalServiceError["reason"], code?: string) =>
+  new ExternalServiceError("WorkOS failed", {
+    cause: Object.assign(new Error("WorkOS failed"), { code }),
+    operation: "test",
+    reason,
+  });
+
+const codeOf = async (call: Promise<unknown>) => {
+  try {
+    await call;
+    return "resolved";
+  } catch (error) {
+    const { data } = error as { data: string | { code: string } };
+    const { code } = typeof data === "string" ? JSON.parse(data) : data;
+    return code;
+  }
+};
+
 describe("createClientProof", () => {
   test("uses the entry from the nearest proxy, not one the client wrote", async () => {
     const { address } = await createClientProof(`198.51.100.9, ${ADDRESS}`);
@@ -121,16 +148,26 @@ describe("calls that skip the app server", () => {
       api.auth.actions.authenticateWithPassword,
       { email: EMAIL, password: PASSWORD },
     ],
-    ["checkEmailExists", api.auth.actions.checkEmailExists, { email: EMAIL }],
-    [
-      "createUserAccount",
-      api.auth.actions.createUserAccount,
-      { email: EMAIL, password: PASSWORD },
-    ],
+    ["createUserAccount", api.auth.actions.createUserAccount, { email: EMAIL }],
     [
       "requestPasswordReset",
       api.auth.actions.requestPasswordReset,
       { email: EMAIL },
+    ],
+    [
+      "resetPasswordWithToken",
+      api.auth.actions.resetPasswordWithToken,
+      { newPassword: PASSWORD, token: "token" },
+    ],
+    [
+      "setFirstPassword",
+      api.auth.actions.setFirstPassword,
+      { password: PASSWORD, token: "token" },
+    ],
+    [
+      "verifySignUpCode",
+      api.auth.actions.verifySignUpCode,
+      { code: "123456", email: EMAIL },
     ],
   ] as const;
 
@@ -138,31 +175,35 @@ describe("calls that skip the app server", () => {
     "%s rejects a forged proof",
     async (_, fn, args) => {
       const t = convexTest(schema, modules);
-      await expect(
-        t.action(
-          fn as never,
-          {
-            ...args,
-            clientProof: { address: ADDRESS, proof: "00ff" },
-          } as never
+      expect(
+        await codeOf(
+          t.action(
+            fn as never,
+            {
+              ...args,
+              clientProof: { address: ADDRESS, proof: "00ff" },
+            } as never
+          )
         )
-      ).rejects.toThrow("UNAUTHORIZED");
+      ).toBe("UNAUTHORIZED");
       expect(limitCalls).toEqual([]);
-      expect(workos.listUsers).not.toHaveBeenCalled();
-      expect(workos.createUser).not.toHaveBeenCalled();
-      expect(workos.authenticateWithPassword).not.toHaveBeenCalled();
+      for (const implementation of Object.values(workos)) {
+        expect(implementation).not.toHaveBeenCalled();
+      }
     }
   );
 
   test("rejects a proof signed for another address", async () => {
     const t = convexTest(schema, modules);
     const { proof } = await createClientProof("198.51.100.9");
-    await expect(
-      t.action(api.auth.actions.checkEmailExists, {
-        clientProof: { address: ADDRESS, proof },
-        email: EMAIL,
-      })
-    ).rejects.toThrow("UNAUTHORIZED");
+    expect(
+      await codeOf(
+        t.action(api.auth.actions.requestPasswordReset, {
+          clientProof: { address: ADDRESS, proof },
+          email: EMAIL,
+        })
+      )
+    ).toBe("UNAUTHORIZED");
   });
 });
 
@@ -171,38 +212,26 @@ describe("per-client limits", () => {
     const t = convexTest(schema, modules);
     exhausted = ["passwordResetByClient"];
     const clientProof = await createClientProof(ADDRESS);
-    await expect(
-      t.action(api.auth.actions.requestPasswordReset, {
-        clientProof,
-        email: EMAIL,
-      })
-    ).rejects.toThrow("Too many password reset attempts");
+    expect(
+      await codeOf(
+        t.action(api.auth.actions.requestPasswordReset, {
+          clientProof,
+          email: EMAIL,
+        })
+      )
+    ).toBe("RATE_LIMITED");
     expect(limitCalls).toEqual([
       { key: clientProof.proof, name: "passwordResetByClient" },
     ]);
-    expect(workos.createPasswordReset).not.toHaveBeenCalled();
-  });
-
-  test("a client out of check tokens continues to the password step with no lookup", async () => {
-    const t = convexTest(schema, modules);
-    exhausted = ["checkEmailByClient"];
-    expect(
-      await t.action(api.auth.actions.checkEmailExists, {
-        clientProof: await createClientProof(ADDRESS),
-        email: EMAIL,
-      })
-    ).toEqual({ exists: true, oauthProviders: [] });
-    expect(limitNames()).toEqual(["checkEmailByClient"]);
-    expect(workos.listUsers).not.toHaveBeenCalled();
   });
 
   test("with no address, visitors do not share a client bucket", async () => {
     const t = convexTest(schema, modules);
-    await t.action(api.auth.actions.checkEmailExists, {
+    await t.action(api.auth.actions.requestPasswordReset, {
       clientProof: await createClientProof(null),
       email: EMAIL,
     });
-    expect(limitNames()).toEqual(["checkEmail"]);
+    expect(limitNames()).toEqual(["passwordReset"]);
   });
 });
 
@@ -213,108 +242,79 @@ describe("sign-in lockout", () => {
     user: { email: EMAIL, emailVerified: true, id: "user_victim" },
   };
 
-  test("a correct password spends no tokens of the email", async () => {
+  const signIn = async () => {
     const t = convexTest(schema, modules);
-    workos.authenticateWithPassword.mockResolvedValue(signedInUser);
-    await t.action(api.auth.actions.authenticateWithPassword, {
-      clientProof: await createClientProof(ADDRESS),
+    const clientProof = await createClientProof(ADDRESS);
+    return await t.action(api.auth.actions.authenticateWithPassword, {
+      clientProof,
       email: EMAIL,
       password: PASSWORD,
     });
-    expect(limitNames()).toEqual(["signInByClient"]);
+  };
+
+  test("a correct password gives the email's token back", async () => {
+    workos.authenticateWithPassword.mockResolvedValue(signedInUser);
+    await signIn();
+    expect(limitNames()).toEqual(["signInByClient", "signIn"]);
+    expect(credits).toEqual([{ key: EMAIL, name: "signIn" }]);
   });
 
-  test("a wrong password spends one token of the email", async () => {
-    const t = convexTest(schema, modules);
+  test("a wrong password keeps the email's token", async () => {
     workos.authenticateWithPassword.mockRejectedValue(
-      new Error("Invalid credentials")
+      failure({ _tag: "Refused", status: 400 }, "invalid_credentials")
     );
-    await expect(
-      t.action(api.auth.actions.authenticateWithPassword, {
-        clientProof: await createClientProof(ADDRESS),
-        email: EMAIL,
-        password: "wrong",
-      })
-    ).rejects.toThrow("Invalid credentials");
+    expect(await codeOf(signIn())).toBe("AUTHENTICATION_FAILED");
     expect(limitCalls).toContainEqual({ key: EMAIL, name: "signIn" });
+    expect(credits).toEqual([]);
+  });
+
+  test("a WorkOS outage does not count against the email", async () => {
+    workos.authenticateWithPassword.mockRejectedValue(
+      failure({ _tag: "Unavailable" })
+    );
+    expect(await codeOf(signIn())).toBe("AUTHENTICATION_FAILED");
+    expect(credits).toEqual([{ key: EMAIL, name: "signIn" }]);
   });
 
   test("a locked email stops before the password check", async () => {
-    const t = convexTest(schema, modules);
     exhausted = ["signIn"];
-    await expect(
-      t.action(api.auth.actions.authenticateWithPassword, {
-        clientProof: await createClientProof(ADDRESS),
-        email: EMAIL,
-        password: PASSWORD,
-      })
-    ).rejects.toThrow("Too many attempts");
+    expect(await codeOf(signIn())).toBe("RATE_LIMITED");
     expect(workos.authenticateWithPassword).not.toHaveBeenCalled();
   });
 });
 
-describe("resending the verification email", () => {
-  test("sign-up returns a token that resend accepts", async () => {
-    const t = convexTest(schema, modules);
-    const { id, verifyToken } = await t.action(
-      api.auth.actions.createUserAccount,
-      {
-        clientProof: await createClientProof(ADDRESS),
-        email: "new@example.com",
-        password: PASSWORD,
-      }
-    );
-    workos.sendVerificationEmail.mockClear();
+const enterCode = async (linkToken?: string) => {
+  const t = convexTest(schema, modules);
+  const clientProof = await createClientProof(ADDRESS);
+  workos.verifyEmail.mockRejectedValue(
+    failure({ _tag: "Refused", status: 400 })
+  );
+  return await codeOf(
+    t.action(api.auth.actions.verifySignUpCode, {
+      clientProof,
+      code: "123456",
+      email: EMAIL,
+      ...(linkToken !== undefined && { linkToken }),
+    })
+  );
+};
 
-    await t.action(api.auth.actions.resendVerificationEmail, {
-      authId: id,
-      token: verifyToken,
-    });
-    expect(workos.sendVerificationEmail).toHaveBeenCalledTimes(1);
+describe("guessing the emailed code", () => {
+  test("others who spend the email's limit cannot lock out its owner's link", async () => {
+    exhausted = ["verifyEmail"];
+    expect(await enterCode()).toBe("RATE_LIMITED");
+    expect(workos.verifyEmail).not.toHaveBeenCalled();
+
+    expect(await enterCode(await createEmailLinkToken(EMAIL))).toBe(
+      "EMAIL_VERIFICATION_FAILED"
+    );
+    expect(workos.verifyEmail).toHaveBeenCalledTimes(1);
   });
 
-  test("sign-in with an unverified email returns the token", async () => {
-    const t = convexTest(schema, modules);
-    workos.authenticateWithPassword.mockRejectedValue(
-      Object.assign(new Error("Email not verified"), {
-        code: "email_verification_required",
-      })
-    );
+  test("a link for another email does not get its own limit", async () => {
+    exhausted = ["verifyEmail"];
     expect(
-      await t.action(api.auth.actions.authenticateWithPassword, {
-        clientProof: await createClientProof(ADDRESS),
-        email: EMAIL,
-        password: PASSWORD,
-      })
-    ).toEqual({
-      authId: "user_victim",
-      emailVerificationRequired: true,
-      verifyToken: await createVerifyToken("user_victim"),
-    });
-  });
-
-  test.each([
-    ["no token", ""],
-    ["a wrong token", "00ff"],
-  ])("rejects %s", async (_, token) => {
-    const t = convexTest(schema, modules);
-    await expect(
-      t.action(api.auth.actions.resendVerificationEmail, {
-        authId: "user_victim",
-        token,
-      })
-    ).rejects.toThrow("UNAUTHORIZED");
-    expect(workos.sendVerificationEmail).not.toHaveBeenCalled();
-  });
-
-  test("rejects the token of another account", async () => {
-    const t = convexTest(schema, modules);
-    await expect(
-      t.action(api.auth.actions.resendVerificationEmail, {
-        authId: "user_victim",
-        token: await createVerifyToken("user_attacker"),
-      })
-    ).rejects.toThrow("UNAUTHORIZED");
-    expect(workos.sendVerificationEmail).not.toHaveBeenCalled();
+      await enterCode(await createEmailLinkToken("other@example.com"))
+    ).toBe("RATE_LIMITED");
   });
 });

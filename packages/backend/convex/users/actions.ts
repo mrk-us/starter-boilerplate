@@ -1,17 +1,48 @@
 "use node";
 
-import { tryCatch } from "@repo/shared";
+import { tryCatchRaw } from "@repo/shared";
 import { ConvexError, v } from "convex/values";
 
 import { internal } from "../_generated/api";
 import { action } from "../_generated/server";
 import { AUTH_ERROR_CODE } from "../auth/constants";
 import { requireAuthId } from "../auth/helpers";
-import { authKit } from "../auth/index";
-import { cancelUserSubscriptions } from "../billing/actions";
+import { loggableWorkosFailure, workosApi } from "../auth/workos";
+import { cancelUserSubscriptions, withBillingLock } from "../billing/actions";
 import { ERROR_CODE, ERROR_MESSAGE } from "../errors/constants";
-import { rateLimiter } from "../ratelimiter";
+import { log } from "../log";
+import { assertWithinRateLimit, rateLimiter } from "../ratelimiter";
+import { catchServiceError } from "../services";
 import { userSchema } from "./validation";
+
+/**
+ * A name a person typed, trimmed and checked
+ */
+const parseName = (name: string) => {
+  const parsed = userSchema.shape.name.safeParse(name.trim());
+  if (!parsed.success) {
+    throw new ConvexError({
+      code: ERROR_CODE.INVALID_INPUT,
+      message: parsed.error.issues[0]?.message ?? "Invalid name",
+    });
+  }
+  return parsed.data;
+};
+
+const updateUserFailed = () =>
+  new ConvexError({
+    code: AUTH_ERROR_CODE.UPDATE_USER_FAILED,
+    message: ERROR_MESSAGE.UNKNOWN,
+  });
+
+/** Set the name in WorkOS; a WorkOS failure is logged and answered generically. */
+const updateWorkOSName = (
+  options: Parameters<typeof workosApi.updateUser>[0]
+) =>
+  catchServiceError(workosApi.updateUser(options), (failure) => {
+    log.error("Failed to update WorkOS user:", loggableWorkosFailure(failure));
+    throw updateUserFailed();
+  });
 
 /**
  * Update user's name (updates both WorkOS and Convex DB)
@@ -22,43 +53,25 @@ export const updateName = action({
   },
   handler: async (ctx, args) => {
     const authId = await requireAuthId(ctx);
-
-    // Validate input
-    const validationResult = userSchema.pick({ name: true }).safeParse({
-      name: args.name.trim(),
-    });
-
-    if (!validationResult.success) {
-      throw new ConvexError({
-        code: ERROR_CODE.INVALID_INPUT,
-        message: validationResult.error.issues[0]?.message ?? "Invalid name",
-      });
-    }
-
-    const { name } = validationResult.data;
-
-    // Update WorkOS user
-    const { error: workosError } = await tryCatch(
-      authKit.workos.userManagement.updateUser({
-        firstName: name,
-        lastName: "",
-        userId: authId,
-      })
+    const name = parseName(args.name);
+    assertWithinRateLimit(
+      await rateLimiter.limit(ctx, "profileUpdate", { key: authId })
     );
 
-    if (workosError) {
-      console.error("Failed to update WorkOS user:", workosError.message);
-      throw new ConvexError({
-        code: AUTH_ERROR_CODE.UPDATE_USER_FAILED,
-        message: ERROR_MESSAGE.UNKNOWN,
-      });
-    }
-
-    // Update Convex DB
-    await ctx.runMutation(internal.users.mutations.updateUserName, {
-      authId,
-      name,
+    const workosUser = await updateWorkOSName({
+      firstName: name,
+      lastName: "",
+      userId: authId,
     });
+
+    const { success } = await ctx.runMutation(
+      internal.users.mutations.updateUserName,
+      { authId, name, updatedAt: workosUser.updatedAt }
+    );
+
+    if (!success) {
+      throw updateUserFailed();
+    }
 
     return { success: true };
   },
@@ -74,48 +87,24 @@ export const completeSetup = action({
   },
   handler: async (ctx, args) => {
     const authId = await requireAuthId(ctx);
-
-    // Validate input
-    const validationResult = userSchema.pick({ name: true }).safeParse({
-      name: args.name.trim(),
-    });
-
-    if (!validationResult.success) {
-      throw new ConvexError({
-        code: ERROR_CODE.INVALID_INPUT,
-        message: validationResult.error.issues[0]?.message ?? "Invalid name",
-      });
-    }
-
-    const { name } = validationResult.data;
-
-    // Update WorkOS user with name
-    const { error: workosError } = await tryCatch(
-      authKit.workos.userManagement.updateUser({
-        firstName: name,
-        userId: authId,
-      })
+    const name = parseName(args.name);
+    assertWithinRateLimit(
+      await rateLimiter.limit(ctx, "profileUpdate", { key: authId })
     );
 
-    if (workosError) {
-      console.error("Failed to update WorkOS user:", workosError.message);
-      throw new ConvexError({
-        code: AUTH_ERROR_CODE.UPDATE_USER_FAILED,
-        message: ERROR_MESSAGE.UNKNOWN,
-      });
-    }
+    const workosUser = await updateWorkOSName({
+      firstName: name,
+      userId: authId,
+    });
 
     // Update Convex DB and send welcome email
     const { success } = await ctx.runMutation(
       internal.users.mutations.completeSetupInternal,
-      { authId, name }
+      { authId, name, updatedAt: workosUser.updatedAt }
     );
 
     if (!success) {
-      throw new ConvexError({
-        code: AUTH_ERROR_CODE.UPDATE_USER_FAILED,
-        message: ERROR_MESSAGE.UNKNOWN,
-      });
+      throw updateUserFailed();
     }
 
     return { success: true };
@@ -130,7 +119,6 @@ export const deleteUser = action({
   handler: async (ctx) => {
     const authId = await requireAuthId(ctx);
 
-    // Rate limit
     const { ok, retryAfter } = await rateLimiter.limit(ctx, "deleteUser", {
       key: authId,
     });
@@ -142,60 +130,63 @@ export const deleteUser = action({
       });
     }
 
-    // Get user for subscription cancellation
-    const user = await ctx.runQuery(internal.users.queries.getUserByAuthId, {
-      authId,
-    });
+    const readUser = () =>
+      ctx.runQuery(internal.users.queries.getUserByAuthId, { authId });
+    const user = await readUser();
 
     // A WorkOS outage stops the deletion here, before billing changes
-    const { error: getWorkosUserError } = await tryCatch(
-      authKit.workos.userManagement.getUser(authId)
-    );
-
-    if (getWorkosUserError) {
-      console.error(
+    await catchServiceError(workosApi.getUser(authId), (failure) => {
+      log.error(
         "Failed to reach auth provider:",
-        getWorkosUserError.message
+        loggableWorkosFailure(failure)
       );
       throw new ConvexError({
         code: AUTH_ERROR_CODE.DELETE_USER_FAILED,
         message: ERROR_MESSAGE.UNKNOWN,
       });
-    }
+    });
 
-    // Cancel first, so that a deleted account can never keep a charge
-    await cancelUserSubscriptions(user?.stripeCustomerId);
+    const deleteAccount = async (stripeCustomerId: string | undefined) => {
+      // Cancel first, so that a deleted account can never keep a charge
+      await cancelUserSubscriptions(stripeCustomerId);
 
-    // Delete from WorkOS
-    const { error: deleteWorkosUserError } = await tryCatch(
-      authKit.workos.userManagement.deleteUser(authId)
-    );
-
-    if (deleteWorkosUserError) {
-      console.error(
-        "Failed to delete user from auth provider:",
-        deleteWorkosUserError.message
-      );
-      throw new ConvexError({
-        code: AUTH_ERROR_CODE.DELETE_USER_FAILED,
-        message:
-          "We could not delete your account, but any subscription on it is now cancelled. Try again.",
-      });
-    }
-
-    // Delete from DB (don't throw - WorkOS deletion succeeded, webhook will clean up if needed)
-    if (user) {
-      const { error: deleteDbUserError } = await tryCatch(
-        ctx.runMutation(internal.users.mutations.deleteUser, { authId })
-      );
-
-      if (deleteDbUserError) {
-        console.error(
-          "[deleteUser] Failed to delete user from db:",
-          deleteDbUserError.message
+      await catchServiceError(workosApi.deleteUser(authId), (failure) => {
+        log.error(
+          "Failed to delete user from auth provider:",
+          loggableWorkosFailure(failure)
         );
+        throw new ConvexError({
+          code: AUTH_ERROR_CODE.DELETE_USER_FAILED,
+          message:
+            "We could not delete your account, but any subscription on it is now cancelled. Try again.",
+        });
+      });
+
+      // WorkOS deletion succeeded, so a failed database delete is logged
+      // and left to the user.deleted webhook
+      if (user) {
+        const deleted = await tryCatchRaw(() =>
+          ctx.runMutation(internal.users.mutations.deleteUser, { authId })
+        );
+        if (!deleted.ok) {
+          log.error(
+            "[deleteUser] Failed to delete user from db:",
+            deleted.error
+          );
+        }
       }
-    }
+    };
+
+    // The lock keeps a checkout in another tab from opening a session until
+    // the account is gone
+    await (user
+      ? withBillingLock(ctx, user._id, async () => {
+          // Read again under the lock: a checkout that held it since the first
+          // read may have stored the customer and opened a session
+          const current = await readUser();
+          await deleteAccount(current?.stripeCustomerId);
+        })
+      : deleteAccount(undefined));
 
     return { success: true };
   },

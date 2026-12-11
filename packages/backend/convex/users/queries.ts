@@ -32,7 +32,9 @@ export const getUserById = internalQuery({
 });
 
 /**
- * Get user by email
+ * Get user by email, or null when no user or more than one has it.
+ * Email is not unique: a released address can belong to a new user before the
+ * webhook that moves the previous user to another address arrives.
  */
 export const getUserByEmail = internalQuery({
   args: {
@@ -51,10 +53,12 @@ export const getUserByEmail = internalQuery({
       return null;
     }
 
-    return await ctx.db
+    const users = await ctx.db
       .query("users")
       .withIndex("email", (q) => q.eq("email", emailToSearch))
-      .unique();
+      .take(2);
+
+    return users.length === 1 ? users[0] : null;
   },
 });
 

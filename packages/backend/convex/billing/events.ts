@@ -1,80 +1,92 @@
 import type { StripeEventHandlers } from "@convex-dev/stripe";
+import type { GenericActionCtx, GenericDataModel } from "convex/server";
+import type Stripe from "stripe";
 
 import { internal } from "../_generated/api";
-import { STRIPE_PRICE_LOOKUP_KEY } from "./constants";
+import { log } from "../log";
+import {
+  PRO_SUBSCRIPTION_STATUSES,
+  STRIPE_PRICE_LOOKUP_KEY,
+} from "./constants";
+
+type ActionCtx = GenericActionCtx<GenericDataModel>;
 
 /**
- * Stripe webhook event handlers
- *
- * These handlers are called when Stripe sends webhook events.
- * Add custom logic here to handle subscription lifecycle events.
- *
- *  Required events in Stripe Dashboard:
- * - checkout.session.completed
- * - customer.created
- * - customer.updated
- * - customer.subscription.created
- * - customer.subscription.updated
- * - customer.subscription.deleted
- * - invoice.created
- * - invoice.finalized
- * - invoice.paid
- * - invoice.payment_failed
- * - payment_intent.succeeded
- * - payment_intent.payment_failed
+ * Welcome a subscription to Pro once it grants Pro access. Stripe creates a
+ * subscription as incomplete while its first payment is pending, and it
+ * becomes active in a later update.
  */
-export const stripeEventHandlers: StripeEventHandlers = {
-  "customer.subscription.created": async (ctx, event) => {
-    const subscription = event.data.object;
+const welcomeProSubscription = async (
+  ctx: ActionCtx,
+  subscription: Stripe.Subscription
+) => {
+  const { priceLookupKey, userId } = subscription.metadata;
+  const proPlan =
+    priceLookupKey === STRIPE_PRICE_LOOKUP_KEY.PRO_MONTHLY ||
+    priceLookupKey === STRIPE_PRICE_LOOKUP_KEY.PRO_YEARLY;
 
-    const proPlan =
-      subscription.metadata.priceLookupKey ===
-        STRIPE_PRICE_LOOKUP_KEY.PRO_MONTHLY ||
-      subscription.metadata.priceLookupKey ===
-        STRIPE_PRICE_LOOKUP_KEY.PRO_YEARLY;
+  if (!proPlan || !PRO_SUBSCRIPTION_STATUSES.includes(subscription.status)) {
+    return;
+  }
 
-    // Only send welcome email for Pro subscriptions
-    if (proPlan) {
-      await ctx.runMutation(
-        internal.billing.mutations.sendProWelcomeEmailOnce,
-        {
-          stripeSubscriptionId: subscription.id,
-          userId: subscription.metadata.userId ?? "",
-        }
-      );
-    }
-  },
-
-  "customer.subscription.deleted": (_ctx, event) => {
-    console.log("Subscription cancelled:", event.data.object.id);
-    return Promise.resolve();
-  },
-
-  "customer.subscription.updated": (_ctx, event) => {
-    const subscription = event.data.object;
-    if (subscription.cancel_at_period_end) {
-      const cancellationDate = subscription.cancel_at
-        ? new Date(subscription.cancel_at * 1000).toISOString()
-        : "the end of the current billing period";
-
-      console.log(
-        "Subscription set to cancel:",
-        subscription.id,
-        "at",
-        cancellationDate
-      );
-    }
-    return Promise.resolve();
-  },
+  // The mutation skips an id that names no user
+  await ctx.runMutation(internal.billing.mutations.sendProWelcomeEmailOnce, {
+    stripeSubscriptionId: subscription.id,
+    userId: userId ?? "",
+  });
 };
 
 /**
- * Called for ALL Stripe events - useful for logging/analytics
+ * Stripe webhook events to enable: checkout.session.completed,
+ * customer.{created,updated}, customer.subscription.{created,updated,deleted},
+ * invoice.{created,finalized,paid,payment_failed},
+ * payment_intent.{succeeded,payment_failed}.
  */
+export const stripeEventHandlers: StripeEventHandlers = {
+  "customer.subscription.created": (ctx, event) =>
+    welcomeProSubscription(ctx, event.data.object),
+
+  "customer.subscription.deleted": (_ctx, event) => {
+    log
+      .with({ stripeEventId: event.id })
+      .info("Subscription cancelled:", event.data.object.id);
+    return Promise.resolve();
+  },
+
+  "customer.subscription.updated": async (ctx, event) => {
+    const { object: subscription, previous_attributes: previous } = event.data;
+
+    if (
+      previous?.status !== undefined &&
+      !PRO_SUBSCRIPTION_STATUSES.includes(previous.status)
+    ) {
+      await welcomeProSubscription(ctx, subscription);
+    }
+
+    if (subscription.cancel_at_period_end) {
+      const cancellationDate =
+        subscription.cancel_at === null
+          ? "the end of the current billing period"
+          : new Date(subscription.cancel_at * 1000).toISOString();
+      log
+        .with({ stripeEventId: event.id })
+        .info(
+          "Subscription set to cancel:",
+          subscription.id,
+          "at",
+          cancellationDate
+        );
+    }
+  },
+};
+
+/** Logs every Stripe event the component receives, handled or not. */
 export const onStripeEvent = (
-  _ctx: unknown,
-  event: { type: string }
+  _ctx: ActionCtx,
+  event: Stripe.Event
 ): Promise<void> => {
-  console.log("Stripe event received:", event.type);
+  log
+    .with({ stripeEventId: event.id })
+    .info("Stripe event received:", event.type);
   return Promise.resolve();
 };

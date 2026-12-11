@@ -3,6 +3,7 @@
 import { api } from "@repo/backend/convex/_generated/api";
 import { createClientProof } from "@repo/backend/convex/auth/proofs";
 import type { ClientProof } from "@repo/backend/convex/auth/proofs";
+import type { AuthenticateResult } from "@repo/backend/convex/auth/types";
 import { getErrorMessage, tryCatch } from "@repo/shared";
 import { getSignInUrl, saveSession } from "@workos-inc/authkit-nextjs";
 import { ConvexHttpClient } from "convex/browser";
@@ -75,73 +76,86 @@ const callWithClientProof = async <T>(
   return error ? { error: getErrorMessage(error) } : data;
 };
 
-const signInWithPassword = async (
-  data: { email: string; password: string },
-  clientProof: ClientProof
-) => {
+const startSession = async (authResponse: AuthenticateResult) => {
+  await syncUserToDb(authResponse.accessToken);
+
   const headersList = await headers();
   const host = headersList.get("host") || "localhost:3001";
   const protocol = host.includes("localhost") ? "http" : "https";
-  const url = `${protocol}://${host}/sign-in`;
-
-  const { data: authResultData, error: authResultError } = await tryCatch(
-    client.action(api.auth.actions.authenticateWithPassword, {
-      clientProof,
-      email: data.email,
-      password: data.password,
-    })
-  );
-
-  if (authResultError) {
-    throw new Error(authResultError.message);
-  }
-
-  if ("emailVerificationRequired" in authResultData) {
-    return {
-      verifyAuthId: authResultData.authId,
-      verifyToken: authResultData.verifyToken,
-    };
-  }
-
-  // Sync user to Convex DB
-  await syncUserToDb(authResultData.accessToken);
 
   // Save session (tokens stay server-side)
   await saveSession(
     {
-      accessToken: authResultData.accessToken,
+      accessToken: authResponse.accessToken,
       impersonator: undefined,
-      refreshToken: authResultData.refreshToken,
-      user: authResultData.user,
+      refreshToken: authResponse.refreshToken,
+      user: authResponse.user,
     },
-    url
+    `${protocol}://${host}/sign-in`
   );
-
-  return { success: true };
 };
 
 /**
  * Sign in with email/password and save session
  */
 export const signIn = async (data: { email: string; password: string }) =>
-  await callWithClientProof((clientProof) =>
-    signInWithPassword(data, clientProof)
-  );
+  await callWithClientProof(async (clientProof) => {
+    await startSession(
+      await client.action(api.auth.actions.authenticateWithPassword, {
+        clientProof,
+        email: data.email,
+        password: data.password,
+      })
+    );
+    return { success: true };
+  });
 
-export const checkEmail = async (email: string) =>
-  await callWithClientProof((clientProof) =>
-    client.action(api.auth.actions.checkEmailExists, { clientProof, email })
-  );
+/**
+ * Sets the first password of a new account with the token its code earned,
+ * and saves the session that follows. `signedIn` is false when the password
+ * is set but sign-in did not work.
+ */
+export const setFirstPassword = async (data: {
+  password: string;
+  token: string;
+}) =>
+  await callWithClientProof(async (clientProof) => {
+    const authResponse = await client.action(
+      api.auth.actions.setFirstPassword,
+      { clientProof, password: data.password, token: data.token }
+    );
+
+    if (authResponse === null) {
+      return { signedIn: false };
+    }
+
+    await startSession(authResponse);
+    return { signedIn: true };
+  });
 
 export const createAccount = async (data: {
   email: string;
-  password: string;
+  linkToken?: string;
 }) =>
   await callWithClientProof((clientProof) =>
     client.action(api.auth.actions.createUserAccount, {
       clientProof,
       email: data.email,
-      password: data.password,
+      linkToken: data.linkToken,
+    })
+  );
+
+export const verifySignUpCode = async (data: {
+  code: string;
+  email: string;
+  linkToken?: string;
+}) =>
+  await callWithClientProof((clientProof) =>
+    client.action(api.auth.actions.verifySignUpCode, {
+      clientProof,
+      code: data.code,
+      email: data.email,
+      linkToken: data.linkToken,
     })
   );
 
@@ -150,5 +164,17 @@ export const requestPasswordReset = async (email: string) =>
     client.action(api.auth.actions.requestPasswordReset, {
       clientProof,
       email,
+    })
+  );
+
+export const resetPassword = async (data: {
+  password: string;
+  token: string;
+}) =>
+  await callWithClientProof((clientProof) =>
+    client.action(api.auth.actions.resetPasswordWithToken, {
+      clientProof,
+      newPassword: data.password,
+      token: data.token,
     })
   );

@@ -3,11 +3,12 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 
 import { CompleteSetup } from "@/features/setup/components";
+import { ErrorPage } from "@/features/shared/components/error-page";
 import { SectionSpinner } from "@/features/shared/components/section-spinner";
 import { useCurrentUser } from "@/features/user/hooks";
 
 const SetupPage = () => {
-  const { isLoading, user } = useCurrentUser();
+  const { error, isAuthenticated, isLoading, refetch, user } = useCurrentUser();
   const navigate = useNavigate();
   const isSetupComplete = !isLoading && Boolean(user?.setupComplete);
 
@@ -19,6 +20,16 @@ const SetupPage = () => {
 
   if (isLoading || isSetupComplete) {
     return <SectionSpinner />;
+  }
+
+  if (error !== null && user === null) {
+    return <ErrorPage onRetry={() => refetch()} />;
+  }
+
+  // The form can only save with a Convex session. Signing in to Convex again
+  // needs a new page load.
+  if (!isAuthenticated) {
+    return <ErrorPage onRetry={() => window.location.reload()} />;
   }
 
   return (

@@ -2,7 +2,7 @@ import { authkit, handleAuthkitHeaders } from "@workos-inc/authkit-nextjs";
 import type { NextRequest } from "next/server";
 
 import { getReturnPath } from "./features/auth/return-path";
-import { isPublicPath, isSetupPath } from "./lib/routes";
+import { isEmailedLinkPath, isPublicPath, isSetupPath } from "./lib/routes";
 
 /**
  * AuthKit proxy with custom redirect logic and setup route handling
@@ -20,7 +20,7 @@ export default async function proxy(request: NextRequest) {
   const isSetup = isSetupPath(pathname);
 
   // Redirect authenticated users away from auth pages
-  if (session.user && isPublic) {
+  if (session.user && isPublic && !isEmailedLinkPath(pathname)) {
     return handleAuthkitHeaders(request, headers, {
       redirect: getReturnPath(request.nextUrl.searchParams.get("redirect")),
     });

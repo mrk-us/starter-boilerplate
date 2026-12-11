@@ -13,6 +13,16 @@ crons.interval(
   internal.crons.cleanupResend
 );
 
+// Daily at 04:00 UTC: a fixed hour, so the run does not move with each deploy
+const SIGN_UP_CLEANUP_SCHEDULE = "0 4 * * *";
+
+crons.cron(
+  "Delete unverified sign-ups",
+  SIGN_UP_CLEANUP_SCHEDULE,
+  internal.auth.actions.cleanupUnverifiedSignUps,
+  {}
+);
+
 /**
  * Cleanup old Resend emails
  */

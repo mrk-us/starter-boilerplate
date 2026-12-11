@@ -7,25 +7,12 @@ interface FormErrorsProps {
   className?: string;
 }
 
-interface FormState {
-  errorMap: Record<string, unknown>;
-}
-
 export const FormErrors = ({ className }: FormErrorsProps) => {
-  const form = useFormContext();
-
-  const formApi = form as {
-    Subscribe: <TSelected = unknown>(props: {
-      selector?: (state: FormState) => TSelected;
-      children: (selectedState: TSelected) => React.ReactNode;
-    }) => React.ReactNode;
-  };
-
-  const { Subscribe } = formApi;
+  const { Subscribe } = useFormContext();
 
   return (
     <Subscribe selector={(state) => state.errorMap}>
-      {(errorMap: Record<string, unknown>) => {
+      {(errorMap) => {
         const { onSubmit: onSubmitError } = errorMap;
 
         return (
@@ -50,6 +37,13 @@ export const FormErrorContent = ({
 
     if (typeof errors === "string") {
       return errors;
+    }
+
+    // An Error thrown by an async validator becomes the form's submit error.
+    // Its message is shown as it is, so a validator throws only an Error
+    // whose message is written for a person.
+    if (errors instanceof Error) {
+      return errors.message;
     }
 
     if (Array.isArray(errors)) {

@@ -1,4 +1,15 @@
+// The app server imports createClientProof from here too
+import { requireEnv } from "../env";
+
 const encoder = new TextEncoder();
+
+// Long enough to choose a password after entering the code, short enough that
+// a token left in an open tab soon stops working.
+const SET_PASSWORD_TOKEN_TTL_MS = 30 * 60 * 1000;
+
+// Outlives the 10-minute code, and a day of new codes asked for from the page
+// the link opened. A forwarded link stays bounded by its own rate limit.
+const EMAIL_LINK_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 
 /** The address of a visitor, signed by the app server */
 export interface ClientProof {
@@ -7,21 +18,14 @@ export interface ClientProof {
 }
 
 // The app server and Convex both hold this key, so setup needs no new secret.
-const importSigningKey = () => {
-  const secret = process.env.WORKOS_API_KEY;
-
-  if (!secret) {
-    throw new Error("WORKOS_API_KEY is not set");
-  }
-
-  return crypto.subtle.importKey(
+const importSigningKey = () =>
+  crypto.subtle.importKey(
     "raw",
-    encoder.encode(secret),
+    encoder.encode(requireEnv("WORKOS_API_KEY")),
     { hash: "SHA-256", name: "HMAC" },
     false,
     ["sign", "verify"]
   );
-};
 
 const sign = async (label: string, value: string) => {
   const signature = await crypto.subtle.sign(
@@ -47,11 +51,9 @@ const verify = async (label: string, value: string, signature: string) =>
   );
 
 /**
- * Convex cannot see the address of a caller, so the app server signs it. Convex
- * can then limit each client and reject calls that skip the app server.
- *
- * Only the last X-Forwarded-For entry comes from the nearest proxy. The client
- * can write the entries before it.
+ * Convex cannot see the address of a caller, so the app server signs it. Only
+ * the last X-Forwarded-For entry comes from the nearest proxy. The client can
+ * write the entries before it.
  */
 export const createClientProof = async (
   forwardedFor: string | null | undefined
@@ -65,10 +67,45 @@ export const isClientProofValid = ({ address, proof }: ClientProof) =>
   verify("client", address, proof);
 
 /**
- * Lets the verify page ask for a new email for this account only. It stops
- * anonymous callers sending email to any account id.
+ * Proves that this client entered the emailed code for this account, so it may
+ * choose the account's first password until the token expires. Its label keeps
+ * it from passing as any other proof, and it names one account.
  */
-export const createVerifyToken = (authId: string) => sign("verify", authId);
+export const createSetPasswordToken = async (authId: string) => {
+  const expiresAt = Date.now() + SET_PASSWORD_TOKEN_TTL_MS;
+  const signature = await sign("set-password", `${authId}:${expiresAt}`);
+  return `${authId}.${expiresAt}.${signature}`;
+};
 
-export const isVerifyTokenValid = (authId: string, token: string) =>
-  verify("verify", authId, token);
+/** The account a valid, unexpired token names, or null. */
+export const readSetPasswordToken = async (token: string) => {
+  const [authId = "", expiresAt = "", signature = "", ...rest] =
+    token.split(".");
+
+  const valid =
+    rest.length === 0 &&
+    Number(expiresAt) > Date.now() &&
+    (await verify("set-password", `${authId}:${expiresAt}`, signature));
+
+  return valid ? authId : null;
+};
+
+/**
+ * Proves only that this client received an email we sent to this address, so
+ * its code attempts use their own limit, which no one without the mailbox can
+ * spend. It verifies nothing and sets nothing.
+ */
+export const createEmailLinkToken = async (email: string) => {
+  const expiresAt = Date.now() + EMAIL_LINK_TOKEN_TTL_MS;
+  return `${expiresAt}.${await sign("email-link", `${email}:${expiresAt}`)}`;
+};
+
+export const isEmailLinkTokenValid = async (email: string, token: string) => {
+  const [expiresAt = "", signature = "", ...rest] = token.split(".");
+
+  return (
+    rest.length === 0 &&
+    Number(expiresAt) > Date.now() &&
+    (await verify("email-link", `${email}:${expiresAt}`, signature))
+  );
+};

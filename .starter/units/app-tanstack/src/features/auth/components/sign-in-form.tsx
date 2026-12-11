@@ -2,7 +2,7 @@ import {
   checkEmailSchema,
   signInSchema,
 } from "@repo/backend/convex/auth/validation";
-import { getErrorMessage, tryCatch } from "@repo/shared/utils";
+import { toDisplayError, tryCatch } from "@repo/shared/utils";
 import {
   FieldGroup,
   FieldSeparator,
@@ -17,45 +17,36 @@ import { Link, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import type { z } from "zod";
 
-import { useCheckEmail, useSignIn } from "@/features/auth/hooks";
+import { useSignIn } from "@/features/auth/hooks";
 
 import { AuthCard } from "./auth-card";
 import { OAuthButtons } from "./oauth-buttons";
 
 // A Map, because the key comes from the URL and "__proto__" must not match
 const SIGN_IN_NOTICES = new Map([
+  ["password-set", "Your password is set. Sign in to continue."],
   ["reset", "Your password was reset. Sign in with your new password."],
-  ["verified", "Your email is verified. Sign in to continue."],
+  // The account may have no password yet, when sign-up stopped after the code
+  [
+    "verified",
+    "Your email is verified. Sign in, or use Forgot password if you have not set a password yet.",
+  ],
 ]);
 
 type Step = "email" | "password";
 
-const EmailStep = ({
-  onSuccess,
-}: {
-  onSuccess: (email: string, hint?: string) => void;
-}) => {
-  const { checkEmail } = useCheckEmail();
-
+// Every email gets the same password step, so the page never shows whether
+// an address has an account.
+const EmailStep = ({ onSuccess }: { onSuccess: (email: string) => void }) => {
   type EmailFormData = z.infer<typeof checkEmailSchema>;
 
   const form = useAppForm({
     defaultValues: {
       email: "",
     } satisfies EmailFormData as EmailFormData,
+    onSubmit: ({ value }) => onSuccess(value.email),
     validators: {
       onSubmit: checkEmailSchema,
-      onSubmitAsync: async ({ value }) => {
-        const { data, error } = await tryCatch(
-          checkEmail({ email: value.email })
-        );
-
-        if (error) {
-          throw getErrorMessage(error);
-        }
-
-        onSuccess(value.email, data.hint);
-      },
     },
   });
 
@@ -90,12 +81,12 @@ const EmailStep = ({
 
 const PasswordStep = ({
   email,
-  hint,
   onReset,
+  redirect,
 }: {
   email: string;
-  hint?: string;
   onReset: () => void;
+  redirect: string | undefined;
 }) => {
   const { signIn } = useSignIn();
 
@@ -112,7 +103,7 @@ const PasswordStep = ({
         const { error } = await tryCatch(signIn(value));
 
         if (error) {
-          throw getErrorMessage(error);
+          throw toDisplayError(error);
         }
       },
     },
@@ -140,12 +131,6 @@ const PasswordStep = ({
             <IconX className="stroke-muted-foreground group-hover:stroke-primary size-3 stroke-3 transition-colors" />
           </Button>
         </div>
-
-        {hint && (
-          <output className="text-muted-foreground block text-xs">
-            {hint}
-          </output>
-        )}
 
         <form.AppField name="password">
           {(field) => (
@@ -177,6 +162,16 @@ const PasswordStep = ({
         isPending={form.state.isSubmitting}
         label="Sign in"
       />
+
+      {/* Offered for every email, so it says nothing about the account. A
+          right password on an unverified email sends a new code. */}
+      <Link
+        className="text-muted-foreground block text-center text-xs hover:underline hover:underline-offset-2"
+        search={{ email, redirect }}
+        to="/verify-email"
+      >
+        Enter a verification code
+      </Link>
     </Form>
   );
 };
@@ -190,11 +185,8 @@ export const SignInForm = () => {
   const notice = SIGN_IN_NOTICES.get(noticeKey ?? "");
   const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState("");
-  const [hint, setHint] = useState<string>();
-
-  const handleEmailSuccess = (verifiedEmail: string, oauthHint?: string) => {
-    setEmail(verifiedEmail);
-    setHint(oauthHint);
+  const handleEmailSuccess = (enteredEmail: string) => {
+    setEmail(enteredEmail);
     setStep("password");
   };
 
@@ -227,7 +219,7 @@ export const SignInForm = () => {
       {step === "email" && <EmailStep onSuccess={handleEmailSuccess} />}
 
       {step === "password" && (
-        <PasswordStep email={email} hint={hint} onReset={handleReset} />
+        <PasswordStep email={email} onReset={handleReset} redirect={redirect} />
       )}
 
       <FieldSeparator>or</FieldSeparator>

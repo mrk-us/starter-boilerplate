@@ -12,6 +12,8 @@ import {
 } from "@react-email/components";
 import { APP_NAME } from "@repo/config";
 
+import { emailTailwindConfig } from "../tailwind-config";
+
 export default function VerifyEmail({
   code,
   url,
@@ -23,25 +25,7 @@ export default function VerifyEmail({
     <Html>
       <Head />
       <Preview>Your verification code is {code}</Preview>
-      <Tailwind
-        config={{
-          darkMode: "class",
-          theme: {
-            extend: {
-              colors: {
-                border: "#e9e9e9",
-                brand: "#0099ff",
-                card: "#f4f4f4",
-                primary: "#000000",
-                secondary: "#333333",
-              },
-              fontFamily: {
-                sans: ["Inter Variable", "Inter", "system-ui", "sans-serif"],
-              },
-            },
-          },
-        }}
-      >
+      <Tailwind config={emailTailwindConfig()}>
         <Body className="font-sans">
           <Container className="mx-auto px-0 py-5">
             <Section className="mt-0">

@@ -2,59 +2,52 @@ import type { AppError } from "../errors/types";
 import { parseAppError } from "./parse-errors";
 
 /**
- * Usage examples:
- *
- * Single async call - pass Promise directly
- * ```
- * const { data, error } = await tryCatch(function(value));
- * ```
- *
- * Multiple operations or need to transform - async wrapper
- * ```
- *  const { data, error } = await tryCatch(async () => {
- *    await function(value);
- *    await new Promise(r => setTimeout(r, 500));
- *    window.location.href = "/";
- * });
- * ```
- *
- * Sync operation - no await needed
- * ```
- * const { data, error } = tryCatch(() => function(value));
- * ```
+ * Returns `{ data, error }` instead of throwing. Pass a promise for one async
+ * call, `await tryCatch(load(id))`; an async function for several steps or a
+ * transform; or a sync function, without `await`, for sync work.
  */
 
 interface Success<T> {
+  ok: true;
   data: T;
   error: undefined;
+  cause?: undefined;
 }
+/** `error` is always an `AppError` object; `cause` is the raw thrown value. */
 interface Failure {
+  ok: false;
   data: undefined;
   error: AppError;
+  cause: unknown;
 }
 type Result<T> = Success<T> | Failure;
 
+const fail = (cause: unknown): Failure => ({
+  cause,
+  data: undefined,
+  error: parseAppError(cause),
+  ok: false,
+});
+
 const settle = async <T>(promise: Promise<T>): Promise<Result<T>> => {
   try {
-    return { data: await promise, error: undefined };
+    return { data: await promise, error: undefined, ok: true };
   } catch (error) {
-    return { data: undefined, error: parseAppError(error) };
+    return fail(error);
   }
 };
 
-/**
- * Execute a promise and return a typed result object
- */
+/** A function that only throws, which the async overload would also match */
+export function tryCatch(fn: () => never): Result<never>;
 
-/**
- * Execute an async function and return a typed result object
- */
+/** Settle a promise, or an async function, into a result. */
 export function tryCatch<T>(
   input: Promise<T> | (() => Promise<T>)
 ): Promise<Result<T>>;
 
 /**
- * Execute a sync function and return a typed result object
+ * Run a sync function into a result. A returned promise is settled, so a function typed `any`, `unknown` or `T | Promise<T>` can give
+ * a promise of a result where the type says a result: await the call then.
  */
 export function tryCatch<T>(fn: () => T): Result<T>;
 
@@ -67,14 +60,12 @@ export function tryCatch<T>(
 
   try {
     const result = input();
-
-    // Handle async functions that return Promises
     if (result instanceof Promise) {
       return settle(result);
     }
 
-    return { data: result, error: undefined };
+    return { data: result, error: undefined, ok: true };
   } catch (error) {
-    return { data: undefined, error: parseAppError(error) };
+    return fail(error);
   }
 }

@@ -1,7 +1,8 @@
 import { Button } from "@repo/ui/components/button";
 import { useRouter } from "@tanstack/react-router";
 
-export const ErrorPage = () => {
+/** `onRetry` replaces the default, which reloads the route's data */
+export const ErrorPage = ({ onRetry }: { onRetry?: () => void }) => {
   const router = useRouter();
 
   return (
@@ -9,7 +10,9 @@ export const ErrorPage = () => {
       <h1>Something went wrong</h1>
       <p>Please try again.</p>
       {/* Invalidating also resets the error boundary */}
-      <Button onClick={() => router.invalidate()}>Try again</Button>
+      <Button onClick={onRetry ?? (() => router.invalidate())}>
+        Try again
+      </Button>
     </main>
   );
 };

@@ -1,82 +1,118 @@
 import { verifyEmailSchema } from "@repo/backend/convex/auth/validation";
-import { getErrorMessage, tryCatch } from "@repo/shared/utils";
+import { getErrorMessage, toDisplayError, tryCatch } from "@repo/shared/utils";
 import { FieldGroup, Form, FormSubmit, useAppForm } from "@repo/ui/components";
 import { FormErrorContent } from "@repo/ui/components/form/form-errors";
-import { useSearch } from "@tanstack/react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
+import type { z } from "zod";
 
-import {
-  useResendVerificationEmail,
-  useVerifyEmail,
-} from "@/features/auth/hooks";
+import { useSignUp, useVerifyEmail } from "@/features/auth/hooks";
 
 import { AuthCard } from "./auth-card";
+import { SetPasswordForm } from "./set-password-form";
 
-export const VerifyEmailForm = () => {
-  const { authId, token = "" } = useSearch({ from: "/_auth/verify-email" });
+type FormData = z.infer<typeof verifyEmailSchema>;
 
-  const [resendError, setResendError] = useState<string | undefined>();
-  const [resendSent, setResendSent] = useState(false);
+type ResendStatus =
+  | { kind: "idle" }
+  | { kind: "sent"; email: string }
+  | { kind: "failed"; message: string };
+
+const CodeStep = ({
+  email,
+  linkToken,
+  onPasswordStep,
+  redirect,
+}: {
+  email: string;
+  linkToken: string | undefined;
+  onPasswordStep: (step: { email: string; token: string }) => void;
+  redirect: string | undefined;
+}) => {
+  const navigate = useNavigate();
   const { verifyEmail } = useVerifyEmail();
-  const { resendVerificationEmail } = useResendVerificationEmail();
+  // Sign-up again is how a new code is sent, so it answers alike for every
+  // email. The link's token keeps others who spend sign-up from blocking it.
+  const { isPending: isResending, signUp } = useSignUp();
+  const [resendStatus, setResendStatus] = useState<ResendStatus>({
+    kind: "idle",
+  });
 
   const form = useAppForm({
     defaultValues: {
-      authId: authId ?? "",
       code: "",
-    },
+      email,
+    } satisfies FormData as FormData,
     validators: {
       onSubmit: verifyEmailSchema,
       onSubmitAsync: async ({ value }) => {
-        try {
-          await verifyEmail(value);
-        } catch (error) {
-          throw getErrorMessage(error);
+        const { cause, data, error } = await tryCatch(() =>
+          verifyEmail({ ...value, linkToken })
+        );
+
+        if (error) {
+          throw toDisplayError(cause);
         }
+
+        if (data.next === "setPassword") {
+          onPasswordStep({ email: value.email, token: data.token });
+          return;
+        }
+
+        await navigate({
+          search: { notice: "verified", redirect },
+          to: "/sign-in",
+        });
       },
     },
   });
 
-  const handleResendVerificationEmail = async () => {
-    if (!authId) {
+  const handleResend = async () => {
+    const typedEmail = form.getFieldValue("email").trim();
+
+    if (!typedEmail) {
+      setResendStatus({ kind: "failed", message: "Enter your email first." });
       return;
     }
 
-    setResendError(undefined);
-    setResendSent(false);
-
-    const { error } = await tryCatch(
-      resendVerificationEmail({ authId, token })
+    setResendStatus({ kind: "idle" });
+    const { error } = await tryCatch(signUp(typedEmail, linkToken));
+    setResendStatus(
+      error
+        ? { kind: "failed", message: getErrorMessage(error) }
+        : { email: typedEmail, kind: "sent" }
     );
-
-    if (error) {
-      setResendError(getErrorMessage(error));
-      return;
-    }
-
-    setResendSent(true);
   };
-
-  if (!authId) {
-    return (
-      <AuthCard title="Invalid verification link">
-        <p className="text-muted-foreground text-xs">
-          This verification link is missing its account reference. Sign up again
-          to receive a new one.
-        </p>
-      </AuthCard>
-    );
-  }
 
   return (
     <AuthCard
-      description="Enter the 6-digit code sent to your email address"
+      description="Enter the 6-digit code we emailed you."
       title="Verify your email"
     >
       <Form form={form}>
         <FieldGroup>
+          <form.AppField name="email">
+            {(field) => (
+              <field.Input
+                autoCapitalize="off"
+                autoComplete="email"
+                autoFocus={!email}
+                label="Email"
+                type="email"
+              />
+            )}
+          </form.AppField>
+
           <form.AppField name="code">
-            {(field) => <field.Input label="Code" />}
+            {(field) => (
+              <field.Input
+                autoComplete="one-time-code"
+                autoFocus={Boolean(email)}
+                inputMode="numeric"
+                label="Code"
+                maxLength={6}
+              />
+            )}
           </form.AppField>
 
           <form.Errors />
@@ -89,17 +125,57 @@ export const VerifyEmailForm = () => {
         </FieldGroup>
       </Form>
 
-      <button onClick={handleResendVerificationEmail} type="button">
-        Resend verification email
+      <button disabled={isResending} onClick={handleResend} type="button">
+        Send a new code
       </button>
 
-      {resendSent && (
+      {/* The same words for every email: a limit may have dropped the email,
+          and a verified account gets the account-exists email instead */}
+      {resendStatus.kind === "sent" && (
         <output className="text-muted-foreground block text-center text-xs">
-          We sent a new code. Check your email.
+          If a code can be sent, we sent one to {resendStatus.email}. Check your
+          latest email.
         </output>
       )}
 
-      <FormErrorContent errors={resendError} />
+      <FormErrorContent
+        errors={
+          resendStatus.kind === "failed" ? resendStatus.message : undefined
+        }
+      />
     </AuthCard>
+  );
+};
+
+export const VerifyEmailForm = () => {
+  // The link token may sit in the URL: it only gives this email's code
+  // attempts their own rate limit, and verifies nothing by itself
+  const {
+    email = "",
+    redirect,
+    token: linkToken,
+  } = useSearch({ from: "/_auth/verify-email" });
+  const [passwordStep, setPasswordStep] = useState<{
+    email: string;
+    token: string;
+  }>();
+
+  if (passwordStep) {
+    return (
+      <SetPasswordForm
+        destination={redirect ?? "/"}
+        email={passwordStep.email}
+        token={passwordStep.token}
+      />
+    );
+  }
+
+  return (
+    <CodeStep
+      email={email}
+      linkToken={linkToken}
+      onPasswordStep={setPasswordStep}
+      redirect={redirect}
+    />
   );
 };

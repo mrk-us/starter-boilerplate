@@ -13,27 +13,15 @@ import type { subscriptionSchema } from "./validation";
  */
 export type UserSubscription = Infer<typeof subscriptionSchema>;
 
-/**
- * Subscription plan
- */
 export type SubscriptionPlan =
   (typeof SUBSCRIPTION_PLAN)[keyof typeof SUBSCRIPTION_PLAN];
 
-/**
- * Subscription interval
- */
 export type SubscriptionInterval =
   (typeof SUBSCRIPTION_INTERVAL)[keyof typeof SUBSCRIPTION_INTERVAL];
 
-/**
- * Stripe price lookup keys
- */
 export type StripePriceLookupKey =
   (typeof STRIPE_PRICE_LOOKUP_KEY)[keyof typeof STRIPE_PRICE_LOOKUP_KEY];
 
-/**
- * Subscription pricing
- */
 export type SubscriptionPricing =
   (typeof SUBSCRIPTION_PRICING)[keyof typeof SUBSCRIPTION_PRICING];
 

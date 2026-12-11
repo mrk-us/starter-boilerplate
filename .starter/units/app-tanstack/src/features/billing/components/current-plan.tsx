@@ -84,7 +84,9 @@ export const CurrentPlan = () => {
 
               {cancelAtPeriodEnd && (
                 <p className="mt-2 text-xs text-amber-500">
-                  Your subscription will end on {formatDate(currentPeriodEnd)}.
+                  {currentPeriodEnd
+                    ? `Your subscription will end on ${formatDate(currentPeriodEnd)}.`
+                    : "Your subscription will end at the end of the current billing period."}{" "}
                   You can resubscribe anytime.
                 </p>
               )}

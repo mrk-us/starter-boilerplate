@@ -3,14 +3,17 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
 import { VerifyEmailForm } from "@/features/auth/components";
+import { getReturnPath } from "@/features/auth/return-path";
 
 export const Route = createFileRoute("/_auth/verify-email")({
   component: VerifyEmailForm,
   head: () => ({ meta: [{ title: `Verify your email | ${APP_NAME}` }] }),
   validateSearch: z.object({
-    // WorkOS user id, carried over from sign-up so the code can be matched.
-    authId: z.string().optional(),
-    // Lets this page ask for a new email for this account.
+    // The email the code went to, from sign-up, sign-in or the emailed link.
+    email: z.string().optional(),
+    // Where sign-in was headed before it asked for verification.
+    redirect: z.string().transform(getReturnPath).optional().catch(undefined),
+    // The emailed link's token, which gives the code its own rate limit.
     token: z.string().optional(),
   }),
 });

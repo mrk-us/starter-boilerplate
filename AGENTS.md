@@ -1,6 +1,6 @@
 # Starter monorepo
 
-Bun 1.4.4 Turborepo and the template that `@mrk-us/create-app` generates projects from. Workspace `AGENTS.md` files live in `.starter/agent-guidance` until generation copies them in; read the matching one before editing a workspace.
+Bun 1.4.4 Turborepo and the template that `@mrk-us/create-app` generates projects from.
 
 ## Workspaces
 
@@ -12,7 +12,7 @@ Bun 1.4.4 Turborepo and the template that `@mrk-us/create-app` generates project
 - `packages/shared` - Utilities, error types and the desktop bridge contract shared across workspaces.
 - `packages/ui` - Shared Base UI and Tailwind design-system primitives.
 - `packages/config` and `packages/typescript-config` - Shared configuration.
-- `.starter` - The generator. `compose.ts` builds one selection from `manifest.json` (the unit that owns each path), `units/`, `variants/` (per-selection replacement files) and `agent-guidance/`. It writes each generated project's root `AGENTS.md` and copies the Convex and Ultracite blocks from this file into it.
+- `.starter` - The generator. `compose.ts` builds one selection from `manifest.json` (the unit that owns each path), `units/` and `variants/` (per-selection replacement files). It writes each generated project's root `AGENTS.md` and copies the Convex and Ultracite blocks from this file into it.
 
 Reuse `packages/ui` primitives in the apps and leave their internal styles alone unless asked.
 
@@ -21,7 +21,7 @@ Reuse `packages/ui` primitives in the apps and leave their internal styles alone
 - `bun run check` - Oxlint and Oxfmt through Ultracite. The Husky pre-commit hook runs `ultracite fix` on staged files and blocks the commit on errors it cannot fix.
 - `bun run fix` - Apply lint fixes and formatting.
 - `bun run typecheck` - Typecheck every workspace through Turborepo. It does not cover `.starter/units/app-tanstack`; generate a TanStack selection and typecheck that.
-- `bun test .starter` from the repo root - Generator, auth, billing and email tests. There is no `test` script.
+- `bun test ./.starter` from the repo root - Generator, auth, billing and email tests. There is no `test` script.
 - `bun .starter/compose.ts --id <selection> --out <dir>` - Generate one project. `--list` prints the selection IDs.
 - `bun run dev` or `bun run dev:desktop` - Start the web or desktop development environment.
 

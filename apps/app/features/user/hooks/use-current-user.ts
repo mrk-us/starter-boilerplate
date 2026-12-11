@@ -8,7 +8,12 @@ import { useConvexAuth } from "convex/react";
 export const useCurrentUser = () => {
   const { isLoading: isAuthLoading, isAuthenticated } = useConvexAuth();
 
-  const { data: user, isPending } = useQuery({
+  const {
+    data: user,
+    error,
+    isPending,
+    refetch,
+  } = useQuery({
     ...convexQuery(api.users.queries.getCurrentUser, {}),
     enabled: isAuthenticated,
   });
@@ -17,8 +22,10 @@ export const useCurrentUser = () => {
   const isLoading = isAuthLoading || (isAuthenticated && isPending);
 
   return {
+    error,
     isAuthenticated,
     isLoading,
+    refetch,
     user: user ?? null,
   };
 };

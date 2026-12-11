@@ -1,5 +1,5 @@
 import { updateUserNameSchema } from "@repo/backend/convex/users/validation";
-import { getErrorMessage, tryCatch } from "@repo/shared/utils";
+import { toDisplayError, tryCatch } from "@repo/shared/utils";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,7 +21,7 @@ import {
   AvatarImage,
 } from "@repo/ui/components/avatar";
 import { IconUser } from "@tabler/icons-react";
-import { z } from "zod";
+import type { z } from "zod";
 
 import {
   useCurrentUser,
@@ -29,12 +29,7 @@ import {
   useUpdateName,
 } from "@/features/user/hooks";
 
-// Validation schema
-const accountFormSchema = z.object({
-  name: updateUserNameSchema.shape.name,
-});
-
-type FormData = z.infer<typeof accountFormSchema>;
+type FormData = z.infer<typeof updateUserNameSchema>;
 
 export const AccountForm = () => {
   const { user } = useCurrentUser();
@@ -60,12 +55,12 @@ export const AccountForm = () => {
       name: user?.name ?? "",
     } satisfies FormData as FormData,
     validators: {
-      onSubmit: accountFormSchema,
+      onSubmit: updateUserNameSchema,
       onSubmitAsync: async ({ value }) => {
         const { error } = await tryCatch(updateName(value.name));
 
         if (error) {
-          throw getErrorMessage(error);
+          throw toDisplayError(error);
         }
       },
     },

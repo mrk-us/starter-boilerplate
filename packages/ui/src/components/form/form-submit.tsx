@@ -6,6 +6,7 @@ export type FormSubmitProps = {
   label: string;
   submittingLabel?: string;
   isPending?: boolean;
+  // oxlint-disable-next-line repo/no-unsafe-dictionary-type -- TanStack Form's form-agnostic Subscribe context exposes form values as an open record.
   hasChanged?: (values: Record<string, unknown>) => boolean;
 } & Omit<
   React.ComponentProps<typeof Button>,
@@ -18,44 +19,17 @@ export const FormSubmit = ({
   hasChanged,
   ...buttonProps
 }: FormSubmitProps) => {
-  const form = useFormContext();
-
-  const formApi = form as {
-    Subscribe: <TSelected = unknown>(props: {
-      selector?: (state: {
-        isSubmitting: boolean;
-        canSubmit: boolean;
-        values: unknown;
-        [key: string]: unknown;
-      }) => TSelected;
-      children: (selectedState: TSelected) => React.ReactNode;
-    }) => React.ReactNode;
-  };
-
-  const { Subscribe } = formApi;
+  const { Subscribe } = useFormContext();
 
   return (
     <Subscribe
-      selector={(state: {
-        isSubmitting: boolean;
-        canSubmit: boolean;
-        values: unknown;
-        [key: string]: unknown;
-      }) => ({
+      selector={(state) => ({
         canSubmit: state.canSubmit,
         isSubmitting: state.isSubmitting,
-        values: state.values as Record<string, unknown>,
+        values: state.values,
       })}
     >
-      {({
-        isSubmitting,
-        canSubmit,
-        values,
-      }: {
-        isSubmitting: boolean;
-        canSubmit: boolean;
-        values: Record<string, unknown>;
-      }) => {
+      {({ isSubmitting, canSubmit, values }) => {
         const hasChangedValue = hasChanged ? hasChanged(values) : true;
 
         const disabled =

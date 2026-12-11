@@ -12,7 +12,10 @@ export type FormProps = {
 } & Omit<FormHTMLAttributes<HTMLFormElement>, "onSubmit">;
 
 export const Form = ({ children, form, onSubmit, ...formProps }: FormProps) => (
+  // Before hydration, or when scripts fail, the browser submits the form
+  // itself. POST keeps field values such as passwords out of the URL.
   <form
+    method="post"
     onSubmit={(e) => {
       e.preventDefault();
       e.stopPropagation();

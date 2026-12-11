@@ -1,6 +1,3 @@
-/**
- * User error codes
- */
 export const USER_ERROR_CODE = {
   USER_CREATE_FAILED: "USER_CREATE_FAILED",
   USER_DELETE_FAILED: "USER_DELETE_FAILED",

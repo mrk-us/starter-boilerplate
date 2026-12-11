@@ -6,9 +6,33 @@ export default defineSchema({
     authId: v.string(),
     email: v.string(),
     name: v.string(),
+    // WorkOS updatedAt of the user that set the name, so an older save that
+    // finishes later cannot overwrite a newer one
+    nameUpdatedAt: v.optional(v.string()),
+    // OAuth profile picture URL (from WorkOS/social login)
     profilePictureUrl: v.optional(v.string()),
+    // WorkOS updatedAt of the user that set the email and picture, so an
+    // older webhook cannot overwrite a newer sign-in sync
+    profileUpdatedAt: v.optional(v.string()),
     setupComplete: v.optional(v.boolean()),
   })
     .index("authId", ["authId"])
     .index("email", ["email"]),
+  // WorkOS IDs of accounts that sign-up created without a password. Setting
+  // the first password removes the row, and a call that finds no row cannot
+  // set one, so only the password reset flow can replace a password.
+  pendingPasswords: defineTable({
+    authId: v.string(),
+    // When the daily cleanup may delete the account if it stays unverified:
+    // 7 days after sign-up or its latest code. Null once the email is verified
+    // or the owner got in, as such an account is never deleted.
+    cleanupAt: v.union(v.number(), v.null()),
+  })
+    .index("authId", ["authId"])
+    .index("by_cleanupAt", ["cleanupAt"]),
+  // WorkOS IDs of deleted users. A profile sync that read the WorkOS user
+  // before the deletion must not create the record again afterwards.
+  deletedUsers: defineTable({
+    authId: v.string(),
+  }).index("authId", ["authId"]),
 });

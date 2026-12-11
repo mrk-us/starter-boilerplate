@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig = {
+  agentRules: false,
   transpilePackages: ["@repo/ui"],
 } satisfies NextConfig;
 

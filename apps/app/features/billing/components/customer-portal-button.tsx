@@ -33,9 +33,10 @@ export const CustomerPortalButton = ({
       const result = await generatePortalUrl({
         returnUrl: window.location.href,
       });
-      if (result?.url) {
-        window.open(result.url, "_blank");
-      }
+      // A new tab opened after this request can be blocked as a popup, because
+      // the click no longer counts as the trigger. The portal's return link
+      // comes back to this page.
+      window.location.assign(result.url);
     },
     onError: (err) => {
       console.error("Failed to open customer portal:", getErrorMessage(err));
