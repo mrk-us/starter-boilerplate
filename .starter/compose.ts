@@ -467,7 +467,6 @@ const selectedWorkspaces = (selection: ResolvedSelection): string[] => {
   workspaces.push(
     "packages/config",
     ...(selection.auth ? ["packages/email"] : []),
-    "packages/oxlint-plugin",
     "packages/shared",
     "packages/typescript-config",
     "packages/ui"
@@ -664,8 +663,7 @@ const workspaceDescription = (selection: ResolvedSelection): string => {
   lines.push(
     "- `packages/shared` - Utilities, error types and the desktop bridge contract shared across workspaces.",
     "- `packages/ui` - Shared Base UI and Tailwind design-system primitives.",
-    "- `packages/config` and `packages/typescript-config` - Shared configuration.",
-    "- `packages/oxlint-plugin` - Custom lint rules, named `repo/*` in lint output."
+    "- `packages/config` and `packages/typescript-config` - Shared configuration."
   );
   return lines.join("\n");
 };

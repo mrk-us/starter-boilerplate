@@ -12,7 +12,6 @@ Bun 1.4.4 Turborepo and the template that `@mrk-us/create-app` generates project
 - `packages/shared` - Utilities, error types and the desktop bridge contract shared across workspaces.
 - `packages/ui` - Shared Base UI and Tailwind design-system primitives.
 - `packages/config` and `packages/typescript-config` - Shared configuration.
-- `packages/oxlint-plugin` - Custom lint rules, named `repo/*` in lint output. `bun test packages/oxlint-plugin` tests them.
 - `.starter` - The generator. `compose.ts` builds one selection from `manifest.json` (the unit that owns each path), `units/` and `variants/` (per-selection replacement files). It writes each generated project's root `AGENTS.md` and copies the Convex and Ultracite blocks from this file into it.
 
 Reuse `packages/ui` primitives in the apps and leave their internal styles alone unless asked.

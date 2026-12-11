@@ -32,8 +32,6 @@
         ".claude/skills/**",
         "apps/app/README.md",
         "bun.lock",
-        "packages/oxlint-plugin/src/**/*.test.ts",
-        "packages/oxlint-plugin/src/test/**",
         "skills-lock.json",
         "ELECTRON_PLAN.md"
       ]
@@ -480,7 +478,7 @@
     "root": {
       "oxfmt": "base",
       "oxlint": "base",
-      "@repo/oxlint-plugin": "base",
+      "@mrk-us/oxlint-plugin": "base",
       "@repo/typescript-config": "base",
       "convex": "convex",
       "convex-test": "template-tooling",
@@ -620,13 +618,6 @@
       "react-email": "auth",
       "tailwindcss": "auth",
       "typescript": "auth"
-    },
-    "packages/oxlint-plugin": {
-      "@oxlint/plugins": "base",
-      "@repo/typescript-config": "base",
-      "@types/node": "base",
-      "oxlint": "base",
-      "typescript": "base"
     },
     "packages/shared": {
       "@repo/typescript-config": "base",

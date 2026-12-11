@@ -5,7 +5,7 @@
     "": {
       "name": "starter-monorepo",
       "devDependencies": {
-        "@repo/oxlint-plugin": "workspace:*",
+        "@mrk-us/oxlint-plugin": "^0.1.0",
         "@repo/typescript-config": "workspace:*",
         "convex": "^1.51.0",
         "convex-test": "^0.0.73",
@@ -143,19 +143,6 @@
         "@types/react-dom": "^19.3.0",
         "react-email": "^6.11.16",
         "tailwindcss": "^4.3.5",
-        "typescript": "^7.0.2",
-      },
-    },
-    "packages/oxlint-plugin": {
-      "name": "@repo/oxlint-plugin",
-      "version": "0.0.0",
-      "dependencies": {
-        "@oxlint/plugins": "^1.96.0",
-      },
-      "devDependencies": {
-        "@repo/typescript-config": "workspace:*",
-        "@types/node": "^26.6.5",
-        "oxlint": "^1.95.0",
         "typescript": "^7.0.2",
       },
     },
@@ -513,6 +500,8 @@
 
     "@modelcontextprotocol/server": ["@modelcontextprotocol/server@2.4.0", "", { "dependencies": { "@modelcontextprotocol/core": "2.4.0", "zod": "^4.2.0" } }, "sha512-rgR9yxSaAJ+bcsi/XroT/S2AfPiIWloXAnrdfYSCms9ivVju0ishu/wW0J21Ho6+ZOR1r7RyeRbjiRuF87ix5Q=="],
 
+    "@mrk-us/oxlint-plugin": ["@mrk-us/oxlint-plugin@0.1.0", "", { "dependencies": { "@oxlint/plugins": "^1.96.0" }, "peerDependencies": { "oxlint": ">=1.0.0" } }, "sha512-v80Xfv3SRiIj8q/4Dyp79lan6+tN+NPqEhBfgtIFWOKWZacwTp2qyWNxwMT+DpKPeYdMWdJBogtdiCMAauzoHw=="],
+
     "@next/env": ["@next/env@16.4.6", "", {}, "sha512-SunBjJ6t+oBtecS3dTjdVuMhUogP5wD/vrGL5EVuQYM1iS4O5ilL51HkiJ3sPjMzRHiCChvr4dbaSJbR7F3lxA=="],
 
     "@next/swc-darwin-arm64": ["@next/swc-darwin-arm64@16.4.6", "", { "os": "darwin", "cpu": "arm64" }, "sha512-kJ4VVZkley17xKaJx72QN2IBqjrj7zenCQZaUF0l9ShS/1Mt2kW4+Z5KGG6vgr3L/J562xTOizVyM1iA/u5nlg=="],
@@ -676,8 +665,6 @@
     "@repo/config": ["@repo/config@workspace:packages/config"],
 
     "@repo/email": ["@repo/email@workspace:packages/email"],
-
-    "@repo/oxlint-plugin": ["@repo/oxlint-plugin@workspace:packages/oxlint-plugin"],
 
     "@repo/shared": ["@repo/shared@workspace:packages/shared"],
 

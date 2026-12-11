@@ -63,7 +63,7 @@ export default defineConfig({
   ignorePatterns: [...core.ignorePatterns, ".agents/skills", ".claude/skills"],
   // Package names, because the nested configs that extend this one reject
   // relative plugin paths. They inherit the plugins and their rules.
-  jsPlugins: ["@repo/oxlint-plugin", "eslint-plugin-regexp"],
+  jsPlugins: ["@mrk-us/oxlint-plugin", "eslint-plugin-regexp"],
   // Oxlint reads options only from the root config, and they apply to files
   // linted with the nested configs too.
   options: {
