@@ -43,7 +43,7 @@ else
 fi
 # ultracite end
 
-ADDED_COMMENTS=$(git diff --cached -U0 --no-color --diff-filter=AM -- '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs' '*.cjs' '*.css' | awk '
+ADDED_COMMENTS=$(git diff --cached -U0 --no-color --diff-filter=AM -- '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs' '*.cjs' '*.mts' '*.cts' '*.css' | awk '
   /^\+\+\+ b\// { file = substr($0, 7); next }
   /^@@/ { split($3, start, ","); line = substr(start[1], 2) + 0; next }
   /^\+/ {
