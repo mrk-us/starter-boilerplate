@@ -483,6 +483,7 @@
       "convex": "convex",
       "convex-test": "template-tooling",
       "eslint": "base",
+      "eslint-plugin-ai-guard": "base",
       "eslint-plugin-regexp": "base",
       "husky": "base",
       "turbo": "base",

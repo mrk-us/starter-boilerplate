@@ -1,0 +1,16 @@
+#!/bin/sh
+# Git may hand over comment lines and the diff below a scissors line.
+MESSAGE=$(sed '/^# -\{24\} >8 -\{24\}$/,$d' "$1" | grep -v '^#' || true)
+SUBJECT=$(printf '%s\n' "$MESSAGE" | grep -m 1 -v '^[[:space:]]*$' || true)
+TYPES='feat|fix|refactor|perf|test|docs|build|ci|style|chore|revert'
+
+if ! printf '%s\n' "$SUBJECT" | grep -qE "^(($TYPES)(\([^()]+\))?!?: [^ ]|(fixup|squash|amend)! |Merge |Revert \")"; then
+  echo "The subject must start with a conventional type, such as \"fix(billing): round the invoice total once\"."
+  echo "Types: $(echo "$TYPES" | sed 's/|/, /g')."
+  exit 1
+fi
+
+if printf '%s\n' "$MESSAGE" | grep -qiE '^(co-authored-by|assisted-by|generated-by):|generated (with|by) .*(claude|codex|copilot|cursor|chatgpt|gemini|openai|anthropic)'; then
+  echo "Remove the Co-Authored-By and AI attribution lines from the commit message."
+  exit 1
+fi
