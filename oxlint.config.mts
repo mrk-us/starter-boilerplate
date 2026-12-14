@@ -63,7 +63,11 @@ export default defineConfig({
   ignorePatterns: [...core.ignorePatterns, ".agents/skills", ".claude/skills"],
   // Package names, because the nested configs that extend this one reject
   // relative plugin paths. They inherit the plugins and their rules.
-  jsPlugins: ["@mrk-us/oxlint-plugin", "eslint-plugin-regexp"],
+  jsPlugins: [
+    "@mrk-us/oxlint-plugin",
+    "eslint-plugin-regexp",
+    { name: "ai-guard", specifier: "eslint-plugin-ai-guard" },
+  ],
   // Oxlint reads options only from the root config, and they apply to files
   // linted with the nested configs too.
   options: {
@@ -75,12 +79,23 @@ export default defineConfig({
       rules: boundaryRelaxedRules,
     },
     {
+      files: rawInputExempt,
+      rules: {
+        "ai-guard/no-placeholder-implementation": "off",
+        "ai-guard/no-silent-fallback": "off",
+        "ai-guard/no-test-env-branch": "off",
+      },
+    },
+    {
       files: ["**/scripts/**"],
       rules: { "no-console": "off" },
     },
     {
       files: ["**/*.{test,spec,testkit}.{ts,tsx}", "**/testkit/**"],
-      rules: { "repo/no-em-dash-copy": "off" },
+      rules: {
+        "ai-guard/no-tautological-assertion": "error",
+        "repo/no-em-dash-copy": "off",
+      },
     },
     {
       // Backend code logs through convex/log.ts, which keeps SDK secrets out.
@@ -137,6 +152,9 @@ export default defineConfig({
     },
   ],
   rules: {
+    "ai-guard/no-placeholder-implementation": "error",
+    "ai-guard/no-silent-fallback": "error",
+    "ai-guard/no-test-env-branch": "error",
     // Polls, retries and queues await one step after another on purpose: each
     // step waits for the one before it.
     "no-await-in-loop": "off",

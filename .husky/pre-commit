@@ -1,4 +1,11 @@
 #!/bin/sh
+FOREIGN_LOCKFILES=$(git ls-files --cached --others --exclude-standard | grep -E '(^|/)(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml)$' || true)
+if [ -n "$FOREIGN_LOCKFILES" ]; then
+  echo "This repo installs with Bun, which keeps bun.lock. Delete these and run bun install:"
+  printf '%s\n' "$FOREIGN_LOCKFILES" | sed 's/^/  /'
+  exit 1
+fi
+
 # ultracite
 # Fix only the staged files
 STAGED_FILES=$(git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMR)

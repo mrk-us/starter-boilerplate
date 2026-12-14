@@ -18,7 +18,7 @@ Reuse `packages/ui` primitives in the apps and leave their internal styles alone
 
 ## Commands
 
-- `bun run check` - Oxlint and Oxfmt through Ultracite. The Husky pre-commit hook runs `ultracite fix` on staged files and blocks the commit on errors it cannot fix, then lists the comment lines the commit adds.
+- `bun run check` - Oxlint and Oxfmt through Ultracite. The Husky pre-commit hook runs `ultracite fix` on staged files and blocks the commit on errors it cannot fix, then lists the comment lines the commit adds. Other hooks reject non-Bun lockfiles, commit subjects without a conventional type such as `fix(billing): ...`, AI attribution lines, and pushed branches not named `<type>/<kebab-case-description>`.
 - `bun run fix` - Apply lint fixes and formatting.
 - `bun run typecheck` - Typecheck every workspace through Turborepo. It does not cover `.starter/units/app-tanstack`; generate a TanStack selection and typecheck that.
 - `bun test ./.starter` from the repo root - Generator, auth, billing and email tests. There is no `test` script.

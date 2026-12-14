@@ -1,0 +1,14 @@
+#!/bin/sh
+TYPES='feat|fix|refactor|perf|test|docs|build|ci|style|chore|revert'
+ZERO=0000000000000000000000000000000000000000
+
+while read -r _ local_sha remote_ref _; do
+  case "$remote_ref" in refs/heads/*) ;; *) continue ;; esac
+  [ "$local_sha" = "$ZERO" ] && continue
+  branch=${remote_ref#refs/heads/}
+  if ! printf '%s\n' "$branch" | grep -qE "^(main|production|($TYPES)/[a-z0-9]+(-[a-z0-9]+)*|scheduled/[a-z0-9-]+)$"; then
+    echo "Branch \"$branch\" must be named <type>/<kebab-case-description>, such as fix/invoice-total."
+    echo "Types: $(echo "$TYPES" | sed 's/|/, /g'). Automation pushes scheduled/<description>."
+    exit 1
+  fi
+done
