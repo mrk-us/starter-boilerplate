@@ -17,7 +17,7 @@
     "typecheck": "turbo run typecheck"
   },
   "devDependencies": {
-    "@mrk-us/oxlint-plugin": "^0.1.0",
+    "@mrk-us/oxlint-plugin": "^0.1.1",
     "@repo/typescript-config": "workspace:*",
     "convex": "^1.51.0",
     "convex-test": "^0.0.73",
