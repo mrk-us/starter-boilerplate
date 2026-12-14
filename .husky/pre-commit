@@ -42,3 +42,16 @@ else
   echo "✨ Files formatted by Ultracite"
 fi
 # ultracite end
+
+ADDED_COMMENTS=$(git diff --cached -U0 --no-color --diff-filter=AM -- '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs' '*.cjs' '*.css' | awk '
+  /^\+\+\+ b\// { file = substr($0, 7); next }
+  /^@@/ { split($3, start, ","); line = substr(start[1], 2) + 0; next }
+  /^\+/ {
+    if ($0 ~ /^\+[[:space:]]*(\/\/|\/\*|\*[ \/])/ && $0 !~ /(oxlint|eslint|biome|@ts-)/) print file ":" line ": " substr($0, 2)
+    line++
+  }
+')
+if [ -n "$ADDED_COMMENTS" ]; then
+  echo "Comment lines this commit adds: $(printf '%s\n' "$ADDED_COMMENTS" | wc -l | tr -d ' '). Keep only a succinct explanation of a technique too obscure for another agent to interpret. Express the rest in code or the commit message:"
+  printf '%s\n' "$ADDED_COMMENTS" | sed 's/^/  /'
+fi
