@@ -22,4 +22,17 @@ export default defineConfig({
       rules: boundaryRelaxedRules,
     },
   ],
+  rules: {
+    // units/app-tanstack is a template outside workspaces, so @repo/ui is not
+    // installed in its node_modules until compose builds a project.
+    "outtrue/text-wrap": [
+      "error",
+      {
+        alias: {
+          "@/": "src/",
+          "@repo/ui/globals.css": "../../../packages/ui/src/styles/globals.css",
+        },
+      },
+    ],
+  },
 });

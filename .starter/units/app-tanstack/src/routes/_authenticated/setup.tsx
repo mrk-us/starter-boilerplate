@@ -32,7 +32,7 @@ const SetupPage = () => {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-6 p-6">
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-6 p-6">
       <div className="space-y-2 text-center">
         <h1 className="text-2xl font-semibold">
           Welcome! Let&apos;s get started

@@ -28,7 +28,7 @@ export const CancelSubscription = () => {
       <ConfirmDialog
         cancelLabel="Keep Subscription"
         confirmLabel="Yes, Cancel"
-        description="Your subscription will remain active until the end of your current billing period. After that, you'll be downgraded to the Free plan. You can resubscribe at any time."
+        description="Your subscription will remain active until the end of your current billing period. After that, you’ll be downgraded to the Free plan. You can resubscribe at any time."
         onConfirm={handleCancel}
         title="Cancel your subscription?"
         trigger={

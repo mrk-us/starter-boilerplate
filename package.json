@@ -13,6 +13,7 @@
     "dev:desktop": "turbo run dev:app dev:electron --filter=app --filter=desktop",
     "doctor": "ultracite doctor",
     "fix": "ultracite fix",
+    "lint:baseline": "OUTTRUE_BASELINE=off oxlint -f json . | outtrue-baseline lint/outtrue-baseline.json",
     "prepare": "husky",
     "typecheck": "turbo run typecheck"
   },
@@ -25,6 +26,7 @@
     "eslint-plugin-ai-guard": "1.4.8",
     "eslint-plugin-regexp": "3.3.3",
     "husky": "^9.1.7",
+    "outtrue": "1.1.1",
     "oxfmt": "^0.80.0",
     "oxlint": "^1.95.0",
     "turbo": "^2.11.13",

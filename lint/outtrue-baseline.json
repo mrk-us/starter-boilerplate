@@ -1,0 +1,24 @@
+{
+  "outtrue/no-important": {
+    "packages/ui/src/components/badge.tsx": 1,
+    "packages/ui/src/components/combobox.tsx": 5,
+    "packages/ui/src/components/dropdown-menu.tsx": 10,
+    "packages/ui/src/components/select.tsx": 5,
+    "packages/ui/src/components/tooltip.tsx": 4
+  },
+  "outtrue/no-raw-values": {
+    "packages/ui/src/components/badge.tsx": 1,
+    "packages/ui/src/components/button.tsx": 1,
+    "packages/ui/src/components/checkbox.tsx": 1,
+    "packages/ui/src/components/dropdown-menu.tsx": 1,
+    "packages/ui/src/components/input-group.tsx": 5,
+    "packages/ui/src/components/switch.tsx": 1,
+    "packages/ui/src/components/tooltip.tsx": 1
+  },
+  "outtrue/text-contrast": {
+    "packages/email/emails/account-exists-email.tsx": 1,
+    "packages/email/emails/billing-cleanup-failure-email.tsx": 1,
+    "packages/email/emails/password-reset-email.tsx": 1,
+    "packages/ui/src/components/avatar.tsx": 2
+  }
+}

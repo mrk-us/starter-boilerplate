@@ -62,7 +62,7 @@ const DropdownMenuLabel = ({
 }) => (
   <MenuPrimitive.GroupLabel
     className={cn(
-      "text-muted-foreground px-2 py-1.5 text-xs data-inset:pl-7.5",
+      "text-muted-foreground px-2 py-1.5 text-xs data-inset:ps-7.5",
       className
     )}
     data-inset={inset}
@@ -82,7 +82,7 @@ const DropdownMenuItem = ({
 }) => (
   <MenuPrimitive.Item
     className={cn(
-      "group/dropdown-menu-item focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-destructive dark:data-[variant=destructive]:focus:bg-destructive/20 data-[variant=destructive]:*:[svg]:text-destructive relative flex min-h-7 cursor-default items-center gap-2 rounded-md px-2 py-1 text-xs/relaxed outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-inset:pl-7.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
+      "group/dropdown-menu-item focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-destructive dark:data-[variant=destructive]:focus:bg-destructive/20 data-[variant=destructive]:*:[svg]:text-destructive relative flex min-h-7 cursor-default items-center gap-2 rounded-md px-2 py-1 text-xs/relaxed outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-inset:ps-7.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
       className
     )}
     data-inset={inset}
@@ -106,7 +106,7 @@ const DropdownMenuSubTrigger = ({
 }) => (
   <MenuPrimitive.SubmenuTrigger
     className={cn(
-      "focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-open:bg-accent data-popup-open:bg-accent data-open:text-accent-foreground data-popup-open:text-accent-foreground flex min-h-7 cursor-default items-center gap-2 rounded-md px-2 py-1 text-xs outline-hidden select-none data-inset:pl-7.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
+      "focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-open:bg-accent data-popup-open:bg-accent data-open:text-accent-foreground data-popup-open:text-accent-foreground flex min-h-7 cursor-default items-center gap-2 rounded-md px-2 py-1 text-xs outline-hidden select-none data-inset:ps-7.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
       className
     )}
     data-inset={inset}
@@ -114,7 +114,7 @@ const DropdownMenuSubTrigger = ({
     {...props}
   >
     {children}
-    <IconChevronRight className="ml-auto" />
+    <IconChevronRight className="ms-auto" />
   </MenuPrimitive.SubmenuTrigger>
 );
 
@@ -152,7 +152,7 @@ const DropdownMenuCheckboxItem = ({
   <MenuPrimitive.CheckboxItem
     checked={checked}
     className={cn(
-      "focus:bg-accent focus:text-accent-foreground focus:**:text-accent-foreground relative flex min-h-7 cursor-default items-center gap-2 rounded-md py-1.5 pr-8 pl-2 text-xs outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-inset:pl-7.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
+      "focus:bg-accent focus:text-accent-foreground focus:**:text-accent-foreground relative flex min-h-7 cursor-default items-center gap-2 rounded-md py-1.5 ps-2 pe-8 text-xs outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-inset:ps-7.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
       className
     )}
     data-inset={inset}
@@ -160,7 +160,7 @@ const DropdownMenuCheckboxItem = ({
     {...props}
   >
     <span
-      className="pointer-events-none absolute right-2 flex items-center justify-center"
+      className="pointer-events-none absolute inset-e-2 flex items-center justify-center"
       data-slot="dropdown-menu-checkbox-item-indicator"
     >
       <MenuPrimitive.CheckboxItemIndicator>
@@ -187,7 +187,7 @@ const DropdownMenuRadioItem = ({
 }) => (
   <MenuPrimitive.RadioItem
     className={cn(
-      "focus:bg-accent focus:text-accent-foreground focus:**:text-accent-foreground relative flex min-h-7 cursor-default items-center gap-2 rounded-md py-1.5 pr-8 pl-2 text-xs outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-inset:pl-7.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
+      "focus:bg-accent focus:text-accent-foreground focus:**:text-accent-foreground relative flex min-h-7 cursor-default items-center gap-2 rounded-md py-1.5 ps-2 pe-8 text-xs outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-inset:ps-7.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
       className
     )}
     data-inset={inset}
@@ -195,7 +195,7 @@ const DropdownMenuRadioItem = ({
     {...props}
   >
     <span
-      className="pointer-events-none absolute right-2 flex items-center justify-center"
+      className="pointer-events-none absolute inset-e-2 flex items-center justify-center"
       data-slot="dropdown-menu-radio-item-indicator"
     >
       <MenuPrimitive.RadioItemIndicator>
@@ -223,7 +223,7 @@ const DropdownMenuShortcut = ({
 }: React.ComponentProps<"span">) => (
   <span
     className={cn(
-      "text-muted-foreground group-focus/dropdown-menu-item:text-accent-foreground ml-auto text-[0.625rem] tracking-widest",
+      "text-muted-foreground group-focus/dropdown-menu-item:text-accent-foreground ms-auto text-[0.625rem] tracking-widest",
       className
     )}
     data-slot="dropdown-menu-shortcut"

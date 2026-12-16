@@ -128,7 +128,7 @@ const FieldDescription = ({
 }: React.ComponentProps<"p">) => (
   <p
     className={cn(
-      "text-muted-foreground text-left text-xs/relaxed leading-normal font-normal group-has-data-horizontal/field:text-balance [[data-variant=legend]+&]:-mt-1.5",
+      "text-muted-foreground text-start text-xs/relaxed leading-normal font-normal group-has-data-horizontal/field:text-balance [[data-variant=legend]+&]:-mt-1.5",
       "last:mt-0 nth-last-2:-mt-1",
       "[&>a:hover]:text-primary [&>a]:underline [&>a]:underline-offset-4",
       className
@@ -197,7 +197,7 @@ const FieldError = ({
     }
 
     return (
-      <ul className="ml-3 flex list-disc flex-col">
+      <ul className="ms-3 flex list-disc flex-col">
         {uniqueErrors.map(
           (error) =>
             error?.message && <li key={error.message}>{error.message}</li>
@@ -214,7 +214,7 @@ const FieldError = ({
     <div
       aria-live="polite"
       className={cn(
-        "bg-destructive/7.5 text-destructive relative mt-2 flex flex-row gap-3 rounded-lg py-2 pr-3 pl-2 text-xs font-medium",
+        "bg-destructive/7.5 text-destructive relative mt-2 flex flex-row gap-3 rounded-lg py-2 ps-2 pe-3 text-xs font-medium",
         className
       )}
       data-slot="field-error"

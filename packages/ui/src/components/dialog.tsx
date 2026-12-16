@@ -60,7 +60,7 @@ const DialogContent = ({
           data-slot="dialog-close"
           render={
             <Button
-              className="absolute top-2 right-2"
+              className="absolute inset-e-2 top-2"
               size="icon-sm"
               variant="ghost"
             />

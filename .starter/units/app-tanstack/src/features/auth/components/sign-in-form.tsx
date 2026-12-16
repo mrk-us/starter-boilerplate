@@ -124,14 +124,14 @@ const PasswordStep = ({
         <div className="relative">
           <Input
             autoComplete="username"
-            className="pr-8 disabled:opacity-100"
+            className="pe-8 disabled:opacity-100"
             disabled
             type="email"
             value={email}
           />
           <Button
             aria-label="Change email"
-            className="group absolute top-1/2 right-1 size-6 -translate-y-1/2"
+            className="group absolute inset-e-1 top-1/2 size-6 -translate-y-1/2"
             onClick={onReset}
             size="icon"
             type="button"

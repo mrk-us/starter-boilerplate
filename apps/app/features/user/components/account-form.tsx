@@ -117,7 +117,7 @@ export const AccountForm = () => {
       <ConfirmDialog
         cancelLabel="Keep Account"
         confirmLabel="Yes, Delete"
-        description="This permanently deletes your account and cancels any subscription. You can't undo this."
+        description="This permanently deletes your account and cancels any subscription. You can’t undo this."
         onConfirm={deleteAccount}
         title="Delete your account?"
         trigger={<Button>Delete Account</Button>}

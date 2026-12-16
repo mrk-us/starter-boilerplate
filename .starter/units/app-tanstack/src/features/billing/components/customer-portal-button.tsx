@@ -55,7 +55,7 @@ export const CustomerPortalButton = ({
         size={size}
         variant={variant}
       >
-        {isBusy ? "Loading..." : children}
+        {isBusy ? "Loading…" : children}
       </Button>
       {error && (
         <p className="text-destructive text-sm" role="alert">

@@ -743,6 +743,7 @@ const rootAgentInstructions = async (
   const commands = [
     "- `bun run check` - Oxlint and Oxfmt through Ultracite. The Husky pre-commit hook runs `ultracite fix` on staged files and blocks the commit on errors it cannot fix, then lists the comment lines the commit adds. Other hooks reject non-Bun lockfiles, commit subjects without a conventional type such as `fix(billing): ...`, AI attribution lines, and pushed branches not named `<type>/<kebab-case-description>`.",
     "- `bun run fix` - Apply lint fixes and formatting.",
+    "- `bun run lint:baseline` - Rewrite `lint/outtrue-baseline.json`, the Outtrue findings that lint still allows per file. Run it after fixing one, since a file under its count also fails.",
     "- `bun run typecheck` - Typecheck every workspace through Turborepo.",
     selection.electron
       ? "- `bun run dev` or `bun run dev:desktop` - Start the web or desktop development environment."

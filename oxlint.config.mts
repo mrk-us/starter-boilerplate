@@ -1,7 +1,11 @@
+import { withBaseline } from "outtrue";
+import outtrue from "outtrue/configs/recommended.json" with { type: "json" };
 import { defineConfig } from "oxlint";
 import type { OxlintConfig } from "oxlint";
 import core from "ultracite/oxlint/core";
 import react from "ultracite/oxlint/react";
+
+import outtrueBaseline from "./lint/outtrue-baseline.json" with { type: "json" };
 
 type Rules = NonNullable<OxlintConfig["rules"]>;
 
@@ -56,9 +60,9 @@ export const boundaryRelaxedRules: Rules = {
   "repo/no-unsafe-dictionary-type": "off",
 };
 
-export default defineConfig({
+const config = defineConfig({
   env: core.env,
-  extends: [core, react],
+  extends: [core, react, outtrue],
   // Installed agent skills are third-party files managed by skills-lock.json.
   ignorePatterns: [...core.ignorePatterns, ".agents/skills", ".claude/skills"],
   // Package names, because the nested configs that extend this one reject
@@ -195,3 +199,5 @@ export default defineConfig({
     "repo/require-suppression-reason": "error",
   },
 });
+
+export default withBaseline(config, outtrueBaseline);

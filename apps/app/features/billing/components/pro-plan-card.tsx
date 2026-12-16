@@ -13,6 +13,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@repo/ui/components";
+import { cn } from "@repo/ui/lib/utils";
 
 import { CheckoutButton } from "./checkout-button";
 
@@ -44,7 +45,7 @@ export const ProPlanCard = ({
     : STRIPE_PRICE_LOOKUP_KEY.PRO_MONTHLY;
 
   return (
-    <Card className={`relative ${isCurrentPlan ? "opacity-75" : ""}`}>
+    <Card className={cn("relative", isCurrentPlan && "opacity-75")}>
       <CardHeader>
         <div className="flex items-center justify-between">
           <CardTitle>Pro</CardTitle>
@@ -55,7 +56,7 @@ export const ProPlanCard = ({
             <span className="text-foreground text-2xl font-bold">
               {formatPrice(monthlyEquivalent)}
             </span>
-            <span className="text-muted-foreground ml-1">/ mo</span>
+            <span className="text-muted-foreground ms-1">/ mo</span>
           </div>
 
           {isYearly ? (

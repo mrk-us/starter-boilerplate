@@ -40,7 +40,7 @@ export const CheckoutButton = ({
         pending={isPending}
         variant={variant}
       >
-        {isPending ? "Loading..." : children}
+        {isPending ? "Loading…" : children}
       </Button>
       {error && (
         <p className="text-destructive text-sm" role="alert">
