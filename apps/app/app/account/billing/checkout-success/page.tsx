@@ -14,7 +14,7 @@ export default function CheckoutSuccessPage() {
       fallback={
         <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4">
           <div className="border-muted border-t-primary size-8 animate-spin rounded-full border-4" />
-          <p className="text-muted-foreground">Loading...</p>
+          <p className="text-muted-foreground">Loading…</p>
         </div>
       }
     >

@@ -2,6 +2,7 @@
 
 import { hasProAccess } from "@repo/backend/convex/billing/subscription";
 import { Label, Switch } from "@repo/ui/components";
+import { cn } from "@repo/ui/lib/utils";
 import { useState } from "react";
 
 import { useSubscription } from "@/features/billing/hooks";
@@ -58,7 +59,10 @@ export const BillingPage = () => {
           {!hasSubscription && (
             <div className="flex items-center gap-2">
               <Label
-                className={`text-sm ${isYearly ? "text-muted-foreground" : "text-foreground"}`}
+                className={cn(
+                  "text-sm",
+                  isYearly ? "text-muted-foreground" : "text-foreground"
+                )}
                 htmlFor="billing-toggle"
               >
                 Monthly
@@ -69,7 +73,10 @@ export const BillingPage = () => {
                 onCheckedChange={setIsYearly}
               />
               <Label
-                className={`text-sm ${isYearly ? "text-foreground" : "text-muted-foreground"}`}
+                className={cn(
+                  "text-sm",
+                  isYearly ? "text-foreground" : "text-muted-foreground"
+                )}
                 htmlFor="billing-toggle"
               >
                 Yearly

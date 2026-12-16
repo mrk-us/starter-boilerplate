@@ -59,7 +59,7 @@ export const FormErrorContent = ({
       }
 
       return (
-        <ul className="ml-3 flex list-disc flex-col">
+        <ul className="ms-3 flex list-disc flex-col">
           {messages.map((message) => (
             <li key={message}>{message}</li>
           ))}
@@ -77,7 +77,7 @@ export const FormErrorContent = ({
   return (
     <div
       className={cn(
-        "bg-destructive/7.5 text-destructive relative flex flex-row gap-3 rounded-lg py-2 pr-3 pl-2 text-xs font-medium",
+        "bg-destructive/7.5 text-destructive relative flex flex-row gap-3 rounded-lg py-2 ps-2 pe-3 text-xs font-medium",
         className
       )}
       role="alert"

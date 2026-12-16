@@ -31,7 +31,7 @@ export const ForgotPasswordForm = () => {
 
   return (
     <AuthCard
-      description="Enter your email address and we'll send you a link to reset your password"
+      description="Enter your email address and we’ll send you a link to reset your password"
       footer={
         <p className="text-muted-foreground w-full text-center text-xs">
           Remember your password?{" "}
@@ -48,7 +48,7 @@ export const ForgotPasswordForm = () => {
       <Form form={form}>
         <FieldGroup>
           {isSuccess && (
-            <div className="bg-positive/7.5 text-positive relative flex flex-row gap-3 rounded-lg py-2 pr-3 pl-2 text-xs font-medium">
+            <div className="bg-positive/7.5 text-positive relative flex flex-row gap-3 rounded-lg py-2 ps-2 pe-3 text-xs font-medium">
               <div className="bg-positive w-1 shrink-0 self-stretch rounded-full" />
               Check your email for a password reset link.
             </div>

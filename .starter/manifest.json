@@ -479,6 +479,7 @@
       "oxfmt": "base",
       "oxlint": "base",
       "@mrk-us/oxlint-plugin": "base",
+      "outtrue": "base",
       "@repo/typescript-config": "base",
       "convex": "convex",
       "convex-test": "template-tooling",
@@ -746,7 +747,16 @@
     }
   },
   "rootScripts": {
-    "base": ["build", "check", "dev", "doctor", "fix", "prepare", "typecheck"],
+    "base": [
+      "build",
+      "check",
+      "dev",
+      "doctor",
+      "fix",
+      "lint:baseline",
+      "prepare",
+      "typecheck"
+    ],
     "electron": ["build:desktop", "dev:desktop"]
   },
   "validation": {

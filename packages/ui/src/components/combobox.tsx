@@ -145,7 +145,7 @@ const ComboboxItem = ({
     {children}
     <ComboboxPrimitive.ItemIndicator
       render={
-        <span className="pointer-events-none absolute right-2 flex items-center justify-center" />
+        <span className="pointer-events-none absolute inset-e-2 flex items-center justify-center" />
       }
     >
       <IconCheck className="pointer-events-none" />
@@ -231,7 +231,7 @@ const ComboboxChip = ({
 }) => (
   <ComboboxPrimitive.Chip
     className={cn(
-      "bg-muted-foreground/10 text-foreground flex h-[calc(--spacing(4.75))] w-fit items-center justify-center gap-1 rounded-[calc(var(--radius-sm)-2px)] px-1.5 text-xs/relaxed font-medium whitespace-nowrap has-disabled:pointer-events-none has-disabled:cursor-not-allowed has-disabled:opacity-50 has-data-[slot=combobox-chip-remove]:pr-0",
+      "bg-muted-foreground/10 text-foreground flex h-[calc(--spacing(4.75))] w-fit items-center justify-center gap-1 rounded-[calc(var(--radius-sm)-2px)] px-1.5 text-xs/relaxed font-medium whitespace-nowrap has-disabled:pointer-events-none has-disabled:cursor-not-allowed has-disabled:opacity-50 has-data-[slot=combobox-chip-remove]:pe-0",
       className
     )}
     data-slot="combobox-chip"
@@ -240,7 +240,7 @@ const ComboboxChip = ({
     {children}
     {showRemove && (
       <ComboboxPrimitive.ChipRemove
-        className="-ml-1 opacity-50 hover:opacity-100"
+        className="-ms-1 opacity-50 hover:opacity-100"
         data-slot="combobox-chip-remove"
         render={<Button size="icon-xs" variant="ghost" />}
       >

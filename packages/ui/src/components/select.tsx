@@ -22,7 +22,7 @@ const SelectGroup = ({ className, ...props }: SelectPrimitive.Group.Props) => (
 
 const SelectValue = ({ className, ...props }: SelectPrimitive.Value.Props) => (
   <SelectPrimitive.Value
-    className={cn("flex flex-1 text-left", className)}
+    className={cn("flex flex-1 text-start", className)}
     data-slot="select-value"
     {...props}
   />
@@ -123,7 +123,7 @@ const SelectItem = ({
     </SelectPrimitive.ItemText>
     <SelectPrimitive.ItemIndicator
       render={
-        <span className="pointer-events-none absolute right-2 flex items-center justify-center" />
+        <span className="pointer-events-none absolute inset-e-2 flex items-center justify-center" />
       }
     >
       <IconCheck className="pointer-events-none" />

@@ -2,7 +2,7 @@ import { APP_NAME } from "@repo/config";
 
 export default function Home() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-5xl items-center justify-center p-6">
+    <main className="mx-auto flex min-h-dvh max-w-5xl items-center justify-center p-6">
       <h1>{APP_NAME}</h1>
     </main>
   );

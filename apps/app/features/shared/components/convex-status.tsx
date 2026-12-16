@@ -8,7 +8,7 @@ export const ConvexStatus = () => {
 
   return (
     <p aria-live="polite">
-      {status === undefined ? "Connecting to Convex..." : "Convex is connected"}
+      {status === undefined ? "Connecting to Convex…" : "Convex is connected"}
     </p>
   );
 };

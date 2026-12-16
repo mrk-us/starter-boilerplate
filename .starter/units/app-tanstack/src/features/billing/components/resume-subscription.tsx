@@ -21,7 +21,7 @@ export const ResumeSubscription = () => {
         onClick={() => tryCatch(reactivate())}
         size="sm"
       >
-        {isPending ? "Resuming..." : "Resume Subscription"}
+        {isPending ? "Resuming…" : "Resume Subscription"}
       </Button>
       {error && (
         <p className="text-destructive text-sm" role="alert">
