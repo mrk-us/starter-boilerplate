@@ -1,10 +1,6 @@
 import { getErrorMessage, tryCatch } from "@repo/shared";
 
-/**
- * Server function errors are serialized to the browser, and seroval copies an
- * error's own properties across, so only the parsed message goes, never the
- * raw Convex request id and source location.
- */
+// Seroval copies own properties of thrown errors to the browser; rethrow only the parsed message.
 export const relayErrorMessage = async <T>(call: Promise<T>) => {
   const { data, error } = await tryCatch(call);
 

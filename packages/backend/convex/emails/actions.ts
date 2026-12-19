@@ -23,11 +23,6 @@ import { fromAddress, resend } from "./index";
 // email. These are the waits before each new lookup.
 const LOOKUP_RETRY_DELAYS_MS = [5000, 30_000, 120_000];
 
-/**
- * Render an email and queue it with the Resend component, which owns delivery
- * and retries. A failed send fails the job, so it shows as failed instead of
- * as a sent email.
- */
 const sendEmail = async (
   ctx: ActionCtx,
   email: {
@@ -41,9 +36,6 @@ const sendEmail = async (
   await resend.sendEmail(ctx, { ...email, from: fromAddress(), html });
 };
 
-/**
- * Send email verification email (triggered by webhook)
- */
 export const sendEmailVerificationEmail = internalAction({
   args: {
     attempt: v.optional(v.number()),
@@ -120,9 +112,6 @@ export const sendEmailVerificationEmail = internalAction({
   },
 });
 
-/**
- * Send password reset email (triggered by webhook)
- */
 export const sendPasswordResetEmail = internalAction({
   args: {
     attempt: v.optional(v.number()),
@@ -188,11 +177,6 @@ export const sendPasswordResetEmail = internalAction({
   },
 });
 
-/**
- * Tell the owner of an email that someone tried to sign up with it. Sign-up
- * shows the same page whether or not the email had an account, so this email
- * is how the owner learns to sign in instead.
- */
 export const sendAccountExistsEmail = internalAction({
   args: {
     email: v.string(),
@@ -222,10 +206,6 @@ export const sendAccountExistsEmail = internalAction({
   },
 });
 
-/**
- * Send the welcome email. The user's current address is read when the email
- * is queued, so an address change or deletion since scheduling is respected.
- */
 export const sendWelcomeEmail = internalAction({
   args: {
     name: v.string(),

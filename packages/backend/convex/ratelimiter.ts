@@ -211,7 +211,6 @@ export const rateLimiter = new RateLimiter(components.rateLimiter, {
   },
 });
 
-/** Throw with when to try again, unless a limit allowed the attempt. */
 export const assertWithinRateLimit = ({ ok, retryAfter }: RateLimitReturns) => {
   if (!ok) {
     throw new ConvexError({

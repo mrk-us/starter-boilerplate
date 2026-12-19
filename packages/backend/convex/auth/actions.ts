@@ -47,9 +47,6 @@ type ClientLimit =
   | "signUpByClient"
   | "verifyEmailByClient";
 
-/**
- * Reject calls that skip the app server, then spend one token of this client.
- */
 const limitClient = async (
   ctx: ActionCtx,
   name: ClientLimit,
@@ -74,12 +71,6 @@ const limitClient = async (
   return await rateLimiter.limit(ctx, name, { key: clientProof.proof });
 };
 
-/**
- * The per-client limit stops one client. The per-email ceiling stops many
- * clients, which together can spend it and lock the email for everyone who
- * shares it, so the code step and its resend give holders of the emailed link
- * their own.
- */
 const limitClientAndEmail = async (
   ctx: ActionCtx,
   limits: {
@@ -103,9 +94,6 @@ const limitClientAndEmail = async (
   return { ...byEmail, limit: limits.email };
 };
 
-/**
- * AuthKit action handler (required by WorkOS AuthKit component)
- */
 export const { authKitAction } = authKit.actions({
   authentication: (_ctx, _action, response) =>
     Promise.resolve(response.allow()),
@@ -113,11 +101,6 @@ export const { authKitAction } = authKit.actions({
     Promise.resolve(response.allow()),
 });
 
-/**
- * Create the signed-in user's record from their WorkOS profile.
- * The profile comes from WorkOS because billing and emails trust this email,
- * so a client must not be able to choose it.
- */
 export const syncCurrentUser = action({
   args: {},
   // The handler returns a mutation's result through `internal`, whose type
@@ -153,12 +136,6 @@ export const syncCurrentUser = action({
 const PASSWORD_REFUSAL_MESSAGE =
   "Password does not meet security requirements. Please choose a stronger password.";
 
-/**
- * Whether a password meets `PASSWORD_POLICY`, judged as WorkOS judges it. The
- * email rule ignores case, which is stricter than WorkOS; without an email,
- * WorkOS alone applies it. The zxcvbn dictionaries load only here, so other
- * auth actions do not pay for them.
- */
 export const meetsPasswordPolicy = async (
   email: string | undefined,
   password: string
@@ -182,7 +159,6 @@ const findPendingPassword = (ctx: MutationCtx, authId: string) =>
     .withIndex("authId", (q) => q.eq("authId", authId))
     .unique();
 
-/** Exempt an account from the cleanup for good. */
 const confirmAccount = async (
   ctx: MutationCtx,
   { _id, authId }: Doc<"pendingPasswords">
@@ -190,7 +166,6 @@ const confirmAccount = async (
   await ctx.db.replace(_id, { authId, state: "confirmed" });
 };
 
-/** Mark an account that sign-up created without a password. */
 export const addPendingPassword = internalMutation({
   args: { authId: v.string() },
   handler: async (ctx, args) => {
@@ -208,10 +183,6 @@ export const addPendingPassword = internalMutation({
   returns: v.null(),
 });
 
-/**
- * Put back the mark that `claimPendingPassword` removed, when WorkOS refused
- * the password. Only a verified account gets that far.
- */
 export const restorePendingPassword = internalMutation({
   args: { authId: v.string() },
   handler: async (ctx, args) => {
@@ -227,10 +198,6 @@ export const restorePendingPassword = internalMutation({
   returns: v.null(),
 });
 
-/**
- * Give an account sign-up created another full life before the cleanup, as
- * sign-up is about to send it a new code. A verified account stays exempt.
- */
 export const extendPendingPassword = internalMutation({
   args: { authId: v.string() },
   handler: async (ctx, args) => {
@@ -246,10 +213,6 @@ export const extendPendingPassword = internalMutation({
   returns: v.null(),
 });
 
-/**
- * Remove the mark, and answer whether it was there. Only the call that finds
- * it may set the first password, so two calls cannot both set one.
- */
 export const claimPendingPassword = internalMutation({
   args: { authId: v.string() },
   handler: async (ctx, args) => {
@@ -264,10 +227,6 @@ export const claimPendingPassword = internalMutation({
   returns: v.boolean(),
 });
 
-/**
- * Exempt the mark of an account whose email is now verified from the cleanup,
- * and answer whether it has one. An account without a mark writes nothing.
- */
 export const markPendingPasswordVerified = internalMutation({
   args: { authId: v.string() },
   handler: async (ctx, args) => {
@@ -282,12 +241,6 @@ export const markPendingPasswordVerified = internalMutation({
   returns: v.boolean(),
 });
 
-/**
- * Start sign-up with an email only, which is also how the code page asks for
- * a new code. The WorkOS lookup and every email run in a scheduled action, so
- * the response and its timing are the same whether or not the email has an
- * account. The emailed link's token only chooses the limit.
- */
 export const createUserAccount = action({
   args: {
     clientProof: clientProofArg,
@@ -335,12 +288,7 @@ export const createUserAccount = action({
   },
 });
 
-/**
- * WorkOS's refusals: every 4xx but 401 and its own 429. At sign-in they are
- * about the credentials or the account, which they can tell apart, so they all
- * get one answer. Their text can repeat what was sent, such as the email. The
- * SDK makes a 401 only of a refused API key, so it is a fault of ours.
- */
+// WorkOS SDK returns 401 only for a rejected API key; other 4xx (except 429) are user/account refusals.
 const WORKOS_REFUSALS: ReadonlySet<string> = new Set([
   "PermissionDenied",
   "Refused",
@@ -352,22 +300,16 @@ const WORKOS_CLIENT_FAULTS: ReadonlySet<string> = new Set([
   "unauthorized_client",
 ]);
 
-/** Whether a failed WorkOS call says something about the person's input. */
 const isAboutThePerson = (failure: ExternalServiceError) =>
   WORKOS_REFUSALS.has(failure.reason._tag) &&
   !WORKOS_CLIENT_FAULTS.has(workosOauthError(failure) ?? "");
 
-/**
- * Whether WorkOS refused the request itself, as a 4xx but 401, 403 and 429. A
- * 403 is about what the API key may do, so it is a fault of ours here.
- */
 const isRefusedRequest = (
   failure: ExternalServiceError
 ): failure is ExternalServiceError & {
   readonly reason: { readonly _tag: "Refused"; readonly status: number };
 } => isAboutThePerson(failure) && failure.reason._tag === "Refused";
 
-/** An account's limits on new codes, in the words the log uses. */
 const CODE_LIMITS = {
   resendEmailVerification: "1 a minute",
   resendEmailVerificationMaxAttempts: "5 an hour",
@@ -375,14 +317,12 @@ const CODE_LIMITS = {
 
 type CodeLimit = keyof typeof CODE_LIMITS;
 
-/** The limit that stopped a new code, when one did. */
 const codeLimitOf = (error: unknown) =>
   error instanceof ConvexError &&
   (error.data as { code?: unknown }).code === ERROR_CODE.RATE_LIMITED
     ? (error.data as { limit: CodeLimit }).limit
     : undefined;
 
-/** Log why a scheduled action sent no code, and let a bug through. */
 const logCodeFailure = (error: unknown, failure: string) => {
   // An earlier code is still good, so a limit is no fault
   const limit = codeLimitOf(error);
@@ -398,11 +338,6 @@ const logCodeFailure = (error: unknown, failure: string) => {
   log.error(failure, loggableWorkosFailure(error));
 };
 
-/**
- * Email the next step of sign-up. A new email gets an account without a
- * password and a code; an unverified account gets a new code; a verified
- * account gets the account-exists email, which leads to sign-in or a reset.
- */
 export const continueSignUp = internalAction({
   args: {
     email: v.string(),
@@ -445,7 +380,6 @@ export const continueSignUp = internalAction({
 const INVALID_CODE_MESSAGE =
   "That code is wrong or has expired. Check your latest email, or ask for a new code.";
 
-/** A WorkOS failure at the code step that says nothing about the code */
 const codeCheckUnavailable = (failure: ExternalServiceError) => {
   log.error("Failed to check a code:", workosFailureSummary(failure));
   return new ConvexError({
@@ -454,18 +388,9 @@ const codeCheckUnavailable = (failure: ExternalServiceError) => {
   });
 };
 
-/**
- * Stands in for the account when the email has no pending verification, so
- * every wrong code costs one WorkOS call. WorkOS answers it as an unknown user.
- */
+// Dummy WorkOS user ID so missing accounts still pay one WorkOS lookup for uniform timing.
 const NO_PENDING_VERIFICATION = "user_00000000000000000000000000";
 
-/**
- * Check the emailed code for an email. A wrong code, an expired one, and an
- * email with no pending verification get the same error. A right code leads
- * to the password step for an account sign-up created without one, and to
- * sign-in for any other. The emailed link's token only chooses the limit.
- */
 export const verifySignUpCode = action({
   args: {
     clientProof: clientProofArg,
@@ -600,11 +525,6 @@ const toSignedIn = (authentication: {
   };
 };
 
-/**
- * Set the first password of an account that sign-up created, with the token
- * the right code earned, then sign the person in. It answers `null` when the
- * password is set but sign-in did not work, so the page sends them to sign in.
- */
 export const setFirstPassword = action({
   args: {
     clientProof: clientProofArg,
@@ -722,10 +642,6 @@ export const setFirstPassword = action({
   },
 });
 
-/**
- * Ask WorkOS to email the account a new code, at most once a minute and 5
- * times an hour. A WorkOS failure passes through, for the caller to log.
- */
 const sendVerificationEmail = async (ctx: ActionCtx, authId: string) => {
   const perMinute = await rateLimiter.limit(ctx, "resendEmailVerification", {
     key: authId,
@@ -756,10 +672,6 @@ const sendVerificationEmail = async (ctx: ActionCtx, authId: string) => {
   await workosApi.sendVerificationEmail({ userId: authId });
 };
 
-/**
- * Resend verification email on email change (internal). A failure fails the
- * job with the generic message, as Convex logs the error it throws.
- */
 export const resendVerificationEmailOnEmailChange = internalAction({
   args: {
     authId: v.string(),
@@ -794,10 +706,6 @@ const EXPECTED_SIGN_IN_REFUSALS: ReadonlySet<string> = new Set([
   "invalid_credentials",
 ]);
 
-/**
- * After a failed sign-in, email a new code when WorkOS said the password was
- * right but the email is not verified, so the person can finish with the code.
- */
 export const resendCodeAfterSignIn = internalAction({
   args: {
     email: v.string(),
@@ -823,9 +731,6 @@ export const resendCodeAfterSignIn = internalAction({
   returns: v.null(),
 });
 
-/**
- * Authenticate with email and password
- */
 export const authenticateWithPassword = action({
   args: {
     clientProof: clientProofArg,
@@ -916,11 +821,6 @@ export const authenticateWithPassword = action({
   },
 });
 
-/**
- * Request password reset email. The WorkOS lookup and reset run in a scheduled
- * action, so the response and its timing are the same whether or not the
- * email has an account.
- */
 export const requestPasswordReset = action({
   args: {
     clientProof: clientProofArg,
@@ -956,10 +856,6 @@ export const requestPasswordReset = action({
   },
 });
 
-/**
- * Create a WorkOS password reset when the email has an account. WorkOS then
- * sends the reset email through the AuthKit webhook.
- */
 export const createPasswordReset = internalAction({
   args: {
     email: v.string(),
@@ -992,22 +888,11 @@ const RESET_LINK_DEAD_MESSAGE =
 // or unknown token are unconfirmed, and so are the ones the tests use.
 const RESET_LINK_CODE = /token|expired/u;
 
-/**
- * Whether WorkOS refused the reset for its link: no such reset or account
- * (404), or a code about the token. Any other refusal is taken as the
- * password's, so a person is never told a working link is dead.
- */
 const isDeadResetLink = (failure: ExternalServiceError) =>
   failure.reason._tag === "Refused" &&
   (failure.reason.status === 404 ||
     RESET_LINK_CODE.test(workosErrorCode(failure)));
 
-/**
- * Reset password with token. Any string reaches WorkOS as a token, so each
- * client is limited before the call. WorkOS's text never reaches the person:
- * a refusal is of the link or the password, and anything else, such as an
- * outage, its own 429, a 401, a 403 or a refused client id, is our fault.
- */
 export const resetPasswordWithToken = action({
   args: {
     clientProof: clientProofArg,
@@ -1088,9 +973,6 @@ export const resetPasswordWithToken = action({
 // this run, and before the next daily one, which then takes it again.
 const CLEANUP_RETRY_MS = 12 * 60 * 60 * 1000;
 
-/**
- * The marks of accounts the cleanup must check now, at most `limit`.
- */
 export const takeDueSignUpCleanups = internalMutation({
   args: { limit: v.number(), now: v.number() },
   handler: async (ctx, args) => {
@@ -1105,10 +987,6 @@ export const takeDueSignUpCleanups = internalMutation({
   returns: v.array(v.string()),
 });
 
-/**
- * What to do with the account, read just before the delete: keep it when its
- * mark is no longer due, and exempt it for good when its owner got in.
- */
 export const confirmSignUpCleanup = internalMutation({
   args: { authId: v.string(), now: v.number() },
   handler: async (ctx, args) => {
@@ -1125,11 +1003,6 @@ export const confirmSignUpCleanup = internalMutation({
   returns: v.union(v.literal("delete"), v.literal("inUse"), v.literal("keep")),
 });
 
-/**
- * Record what the cleanup found: a verified email or a sign-in exempts the
- * account for good, and an account gone from WorkOS loses everything the app
- * keeps for it, as the webhook would remove.
- */
 export const settleSignUpCleanup = internalMutation({
   args: {
     authId: v.string(),
@@ -1149,10 +1022,6 @@ export const settleSignUpCleanup = internalMutation({
   returns: v.null(),
 });
 
-/**
- * Leave a refused account for tomorrow's run. A date the run did not see, such
- * as a new code's, is later and stays, so a refusal never shortens a life.
- */
 export const postponeSignUpCleanup = internalMutation({
   args: { authId: v.string(), runStartedAt: v.number() },
   handler: async (ctx, args) => {
@@ -1188,10 +1057,6 @@ type CleanupOutcome =
 const describeCleanup = (counts: CleanupCounts) =>
   `Cleaned up unverified sign-ups: checked=${counts.checked} deleted=${counts.deleted} verified=${counts.verified} inUse=${counts.inUse} gone=${counts.gone} failed=${counts.failed}`;
 
-/**
- * What a WorkOS failure means for one account: gone (404), refused, which
- * leaves it for tomorrow, or a fault of WorkOS or ours, which stops the run.
- */
 const cleanupFailure = async (
   ctx: ActionCtx,
   authId: string,
@@ -1219,12 +1084,6 @@ const cleanupFailure = async (
   return { counted: "failed" };
 };
 
-/**
- * Check one due account in WorkOS and delete it if its email is still
- * unverified and its owner never got in. The mark is read again after the
- * check, as a new code moves it before it is sent, so only a delete already
- * under way can meet a code.
- */
 const cleanUpSignUp = async (
   ctx: ActionCtx,
   authId: string,
@@ -1261,12 +1120,6 @@ const cleanUpSignUp = async (
     (failure) => cleanupFailure(ctx, authId, now, failure)
   );
 
-/**
- * Delete accounts sign-up created that stayed unverified for their lifetime,
- * one WorkOS call at a time. A full batch passes its counts to the next, and
- * the last logs one line. A fault of WorkOS or ours stops the run, and the
- * next day's run goes on from there.
- */
 export const cleanupUnverifiedSignUps = internalAction({
   args: { counts: v.optional(cleanupCounts) },
   handler: async (ctx, args) => {

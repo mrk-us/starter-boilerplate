@@ -1,7 +1,3 @@
-/**
- * How a call to an outside service failed, as what the caller can do next:
- * retry, tell the person, or log a fault in the setup.
- */
 export type ExternalServiceReason =
   | { readonly _tag: "InvalidCredentials" }
   | { readonly _tag: "PermissionDenied" }
@@ -32,7 +28,6 @@ export class ExternalServiceError extends Error {
   }
 }
 
-/** Classify a failed call by its HTTP status, including an SDK rejecting a 2xx body. */
 export const reasonForStatus = (
   status: number,
   retryAfterSeconds?: number
@@ -55,11 +50,6 @@ export const reasonForStatus = (
   return { _tag: "Refused", status };
 };
 
-/**
- * Await `promise`, and answer a service failure with `handle`, which may
- * return a value or throw. Any other error, such as a `ConvexError` or a bug,
- * passes through unchanged.
- */
 export const catchServiceError = async <A, B>(
   promise: Promise<A>,
   handle: (failure: ExternalServiceError) => B | Promise<B>

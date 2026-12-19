@@ -7,10 +7,6 @@ import type { Plugin } from "vite";
 
 import packageJson from "./package.json" with { type: "json" };
 
-/**
- * Vite builds without error when this variable is missing, and every server
- * route then fails at runtime.
- */
 const requireConvexUrl: Plugin = {
   apply: "build",
   configResolved(config) {

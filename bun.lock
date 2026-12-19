@@ -5,7 +5,7 @@
     "": {
       "name": "starter-monorepo",
       "devDependencies": {
-        "@mrk-us/oxlint-plugin": "^0.1.1",
+        "@mrk-us/oxlint-plugin": "^0.2.0",
         "@repo/typescript-config": "workspace:*",
         "convex": "^1.51.0",
         "convex-test": "^0.0.73",
@@ -502,7 +502,7 @@
 
     "@modelcontextprotocol/server": ["@modelcontextprotocol/server@2.4.0", "", { "dependencies": { "@modelcontextprotocol/core": "2.4.0", "zod": "^4.2.0" } }, "sha512-rgR9yxSaAJ+bcsi/XroT/S2AfPiIWloXAnrdfYSCms9ivVju0ishu/wW0J21Ho6+ZOR1r7RyeRbjiRuF87ix5Q=="],
 
-    "@mrk-us/oxlint-plugin": ["@mrk-us/oxlint-plugin@0.1.1", "", { "dependencies": { "@oxlint/plugins": "^1.96.0" }, "peerDependencies": { "oxlint": ">=1.0.0" } }, "sha512-5assBF0lQyuFE79KVwCezR1hS+rkJ8Vx84zD5QxsNNGeNzZC80dYl2DuwiO6suo4DPRU4waeUmJzvNvPFQgEtg=="],
+    "@mrk-us/oxlint-plugin": ["@mrk-us/oxlint-plugin@0.2.0", "", { "dependencies": { "@oxlint/plugins": "^1.96.0" }, "peerDependencies": { "oxlint": ">=1.0.0" } }, "sha512-3t++NLwturm/t7G4ze28iSoDE1eQqG5DFTCuSsPzZ9hVNewCpjrN495YLLA3dplf/Z1dEDJ6c2l3nhEyURRCPQ=="],
 
     "@next/env": ["@next/env@16.4.6", "", {}, "sha512-SunBjJ6t+oBtecS3dTjdVuMhUogP5wD/vrGL5EVuQYM1iS4O5ilL51HkiJ3sPjMzRHiCChvr4dbaSJbR7F3lxA=="],
 

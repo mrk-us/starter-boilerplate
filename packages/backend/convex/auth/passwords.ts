@@ -10,5 +10,4 @@ zxcvbnOptions.setOptions({
   graphs: languageCommon.adjacencyGraphs,
 });
 
-/** The zxcvbn score of a password, from 0 to 4. */
 export const passwordScore = (password: string) => zxcvbn(password).score;

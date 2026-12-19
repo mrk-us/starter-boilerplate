@@ -15,7 +15,6 @@ import type { WebContents } from "electron";
 
 import { ALLOWED_NAVIGATION_HOSTS } from "./navigation-hosts";
 
-/** Replaced at build time by `electron.vite.config.ts`. */
 declare const __PROD_APP_URL__: string;
 
 const APP_URL = process.env.ELECTRON_APP_URL ?? __PROD_APP_URL__;
@@ -77,7 +76,6 @@ const openExternal = async (value: string): Promise<void> => {
   await shell.openExternal(url.href);
 };
 
-/** Best-effort hand-off to the browser; a blocked scheme is simply dropped. */
 const openExternalSafely = (value: string): Promise<void> =>
   openExternal(value).catch(() => {
     // Dropped on purpose: there is nothing to show for a hand-off that failed.

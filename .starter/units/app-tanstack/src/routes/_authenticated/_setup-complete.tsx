@@ -5,11 +5,6 @@ import { ErrorPage } from "@/features/shared/components/error-page";
 import { SectionSpinner } from "@/features/shared/components/section-spinner";
 import { useCurrentUser } from "@/features/user/hooks";
 
-/**
- * A WorkOS session carries no application metadata, so whether onboarding is
- * finished is only knowable from Convex. That puts this gate on the client,
- * after the user document has loaded, rather than in `beforeLoad`.
- */
 const SetupCompleteLayout = () => {
   const { refetch, state } = useCurrentUser();
   const navigate = useNavigate();

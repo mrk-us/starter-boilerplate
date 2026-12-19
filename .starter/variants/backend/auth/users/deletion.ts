@@ -2,11 +2,6 @@ import type { MutationCtx } from "../_generated/server";
 import { log } from "../log";
 import { recordUserDeletion } from "./mutations";
 
-/**
- * Remove what the app keeps for a user deleted in WorkOS: its mark of a first
- * password not yet set and its record. The user.deleted webhook
- * and the sign-up cleanup both call it, in either order.
- */
 export const removeDeletedUser = async (ctx: MutationCtx, authId: string) => {
   const alreadyRemoved = await recordUserDeletion(ctx, authId);
 
@@ -36,10 +31,6 @@ export const removeDeletedUser = async (ctx: MutationCtx, authId: string) => {
   await ctx.db.delete(user._id);
 };
 
-/**
- * Whether the account's owner got in, which WorkOS may not show: only a
- * signed-in person finishes setup or saves a name.
- */
 export const isAccountInUse = async (ctx: MutationCtx, authId: string) => {
   const user = await ctx.db
     .query("users")

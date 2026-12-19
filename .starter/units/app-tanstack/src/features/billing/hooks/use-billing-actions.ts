@@ -3,9 +3,6 @@ import { api } from "@repo/backend/convex/_generated/api";
 import { getErrorMessage } from "@repo/shared";
 import { useMutation } from "@tanstack/react-query";
 
-/**
- * Cancel user's subscription
- */
 export const useCancelSubscription = () => {
   const cancelSubscription = useConvexAction(
     api.billing.actions.cancelCurrentSubscription
@@ -27,9 +24,6 @@ export const useCancelSubscription = () => {
   };
 };
 
-/**
- * Reactivate a subscription that was set to cancel
- */
 export const useReactivateSubscription = () => {
   const reactivateSubscription = useConvexAction(
     api.billing.actions.reactivateSubscription
@@ -51,9 +45,6 @@ export const useReactivateSubscription = () => {
   };
 };
 
-/**
- * Combined hook for billing actions
- */
 export const useBillingActions = () => {
   const {
     cancel,

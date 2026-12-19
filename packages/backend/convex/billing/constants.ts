@@ -7,11 +7,7 @@ export const BILLING_ERROR_CODE = {
   SUBSCRIPTION_CANCEL_FAILED: "SUBSCRIPTION_CANCEL_FAILED",
 } as const;
 
-/**
- * How long a checkout or account deletion may hold the user's billing lock.
- * This is Convex's action time limit, so a lock never expires under an action
- * that still runs, and a crashed action blocks billing at most this long.
- */
+// Matches Convex's 10-minute action limit so a lock never expires under a running action.
 export const BILLING_LOCK_DURATION_MS = 10 * 60 * 1000;
 
 export const SUBSCRIPTION_INTERVAL = {
@@ -19,23 +15,13 @@ export const SUBSCRIPTION_INTERVAL = {
   YEAR: "year",
 } as const;
 
-/**
- * Stripe API contract used by direct calls, component calls, and webhooks.
- */
 export const STRIPE_API_VERSION = "2026-11-18.endive" as const;
 
-/**
- * Stripe Price Lookup Keys
- * These correspond to the lookup_key set in Stripe Dashboard for each price
- */
 export const STRIPE_PRICE_LOOKUP_KEY = {
   PRO_MONTHLY: "pro_monthly",
   PRO_YEARLY: "pro_yearly",
 } as const;
 
-/**
- * Pricing information (in USD cents)
- */
 export const SUBSCRIPTION_PRICING = {
   // $8.00
   PRO_MONTHLY: 800,

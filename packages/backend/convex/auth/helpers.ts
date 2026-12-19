@@ -4,10 +4,6 @@ import type { ActionCtx, MutationCtx, QueryCtx } from "../_generated/server";
 import { ERROR_MESSAGE } from "../errors/constants";
 import { AUTH_ERROR_CODE } from "./constants";
 
-/**
- * Get the authenticated user's WorkOS ID from the Convex identity
- * Returns null if not authenticated
- */
 export const getAuthId = async (
   ctx: QueryCtx | MutationCtx | ActionCtx
 ): Promise<string | null> => {
@@ -20,10 +16,6 @@ export const getAuthId = async (
   return identity.subject;
 };
 
-/**
- * Require authentication - throws NOT_AUTHENTICATED if not signed in
- * Returns the WorkOS user ID
- */
 export const requireAuthId = async (
   ctx: QueryCtx | MutationCtx | ActionCtx
 ): Promise<string> => {
@@ -39,10 +31,6 @@ export const requireAuthId = async (
   return authId;
 };
 
-/**
- * Get the authenticated user from the database
- * Returns null if not authenticated or user not found
- */
 export const getAuthenticatedUser = async (ctx: QueryCtx | MutationCtx) => {
   const authId = await getAuthId(ctx);
 
@@ -56,10 +44,6 @@ export const getAuthenticatedUser = async (ctx: QueryCtx | MutationCtx) => {
     .unique();
 };
 
-/**
- * Require authenticated user - throws NOT_AUTHENTICATED if not signed in or user not found
- * Use this when you need the user record (most mutations)
- */
 export const requireUser = async (ctx: QueryCtx | MutationCtx) => {
   const user = await getAuthenticatedUser(ctx);
 

@@ -1,9 +1,4 @@
-/**
- * Keeps at most `limit` of a response's session cookies, in order, and every
- * other cookie. AuthKit's middleware appends the refreshed incoming session
- * after the handler's, so when a handler signs in, signs out or switches
- * accounts, a later session cookie would bring the previous session back.
- */
+// AuthKit middleware appends the refreshed incoming session cookie after the handler's.
 export const limitSessionCookies = (
   response: Response,
   cookieName: string,

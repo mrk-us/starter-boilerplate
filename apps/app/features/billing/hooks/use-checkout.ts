@@ -13,16 +13,9 @@ interface CheckoutOptions {
   successUrl?: string;
 }
 
-/**
- * Get the default checkout success URL.
- * Uses /account/billing/checkout-success for post-checkout subscription verification.
- */
 const getDefaultSuccessUrl = (): string =>
   `${window.location.origin}/account/billing/checkout-success`;
 
-/**
- * Checkout with Stripe
- */
 export const useCheckout = () => {
   const { isLeaving, leavePage } = useLeavePage();
   const generateCheckoutLink = useConvexAction(

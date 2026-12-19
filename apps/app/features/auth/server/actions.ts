@@ -37,10 +37,6 @@ export const getGoogleOAuthAuthorizationUrl = async (
   return authorizationUrl.toString();
 };
 
-/**
- * Sync user to Convex DB after WorkOS authentication
- * Returns true if new user was created, false if already exists
- */
 export const syncUserToDb = async (accessToken: string): Promise<boolean> => {
   const authenticatedClient = new ConvexHttpClient(client.url);
   authenticatedClient.setAuth(accessToken);
@@ -60,11 +56,7 @@ export const syncUserToDb = async (accessToken: string): Promise<boolean> => {
   return created;
 };
 
-/**
- * Calls an anonymous Convex auth action with the signed address of the visitor.
- * Returns errors, because React replaces the message of a thrown Server Action
- * error in production
- */
+// Returns errors instead of throwing because React strips Server Action error messages in production.
 const callWithClientProof = async <T>(
   run: (clientProof: ClientProof) => Promise<T>
 ) => {
@@ -95,9 +87,6 @@ const startSession = async (authResponse: AuthenticateResult) => {
   );
 };
 
-/**
- * Sign in with email/password and save session
- */
 export const signIn = async (data: { email: string; password: string }) =>
   await callWithClientProof(async (clientProof) => {
     await startSession(
@@ -110,11 +99,6 @@ export const signIn = async (data: { email: string; password: string }) =>
     return { success: true };
   });
 
-/**
- * Sets the first password of a new account with the token its code earned,
- * and saves the session that follows. `signedIn` is false when the password
- * is set but sign-in did not work.
- */
 export const setFirstPassword = async (data: {
   password: string;
   token: string;

@@ -5,11 +5,7 @@ type User = NonNullable<
   FunctionReturnType<typeof api.users.queries.getCurrentUser>
 >;
 
-/**
- * Where a person is between opening the app and using it. Convex reports
- * `loading` and `signedOut` for a moment when the session token changes, so
- * both keep the last user read.
- */
+// Convex briefly reports loading and signedOut on token change, so both retain the previous user.
 export type CurrentUser =
   | { state: "loading" | "signedOut"; user: User | null }
   // The record can be missing until the sign-in sync creates it

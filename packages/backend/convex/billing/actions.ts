@@ -28,11 +28,6 @@ import {
 } from "./stripe";
 import { canStillCharge, subscriptionPhase } from "./subscription";
 
-/**
- * Run a billing action's work and answer a Stripe failure with a
- * `ConvexError` per reason. Errors the work throws itself, such as a
- * `ConvexError`, pass through unchanged.
- */
 const withStripeErrors = async <A>(run: () => Promise<A>): Promise<A> => {
   try {
     return await run();
@@ -43,7 +38,6 @@ const withStripeErrors = async <A>(run: () => Promise<A>): Promise<A> => {
   }
 };
 
-/** Billing calls that reach Stripe: 20 per hour per user. */
 const limitBilling = async (ctx: ActionCtx, authId: string) => {
   assertWithinRateLimit(
     await rateLimiter.limit(ctx, "billing", {
@@ -59,11 +53,6 @@ const invalidReturnUrl = () =>
     message: "Stripe can only return to a page of this app",
   });
 
-/**
- * Parse a page that Stripe sends the visitor back to. Only the app's own
- * pages pass: anyone can share a Checkout or portal link, so another
- * destination would turn Stripe's page into a trusted redirect.
- */
 export const appPage = (url: string) => {
   const { data: page, ok } = tryCatchRaw(() => new URL(url));
   if (!ok || page.origin !== new URL(appUrl()).origin) {
@@ -72,9 +61,6 @@ export const appPage = (url: string) => {
   return page;
 };
 
-/**
- * Look up a Stripe price by its lookup key
- */
 const priceIdByLookupKey = async (lookupKey: string) => {
   const prices = await stripeApi.listPrices({
     active: true,
@@ -93,11 +79,6 @@ const priceIdByLookupKey = async (lookupKey: string) => {
   return price.id;
 };
 
-/**
- * The user's Stripe customer: the one stored on the user, else the Stripe
- * component's customer for the user, else a new one, stored on the user.
- * Customers match by user ID only: an email match is not proof of ownership.
- */
 const stripeCustomerIdFor = async (
   ctx: ActionCtx,
   userInfo: {
@@ -137,11 +118,6 @@ const stripeCustomerIdFor = async (
   return customerId;
 };
 
-/**
- * List every subscription of the customer directly from Stripe, across all
- * pages. Component rows depend on webhook delivery, so they can be late or
- * missing, and ended subscriptions can fill the first page.
- */
 const listStripeSubscriptions = (customerId: string) =>
   stripeApi.listSubscriptions({
     customer: customerId,
@@ -149,12 +125,7 @@ const listStripeSubscriptions = (customerId: string) =>
     status: "all",
   });
 
-/**
- * Save subscriptions read from Stripe as the webhook would: the first mutation
- * inserts a missing row, the second updates one. The component skips updates
- * older than its newest webhook, so the read counts as one second before it
- * started: a webhook from then on may hold a change the read missed.
- */
+// The Stripe component ignores updates older than its newest webhook, so stamp reads 1 s before start.
 const saveSubscriptions = async (
   ctx: ActionCtx,
   subscriptions: Stripe.Subscription[],
@@ -195,11 +166,6 @@ const saveSubscriptions = async (
   );
 };
 
-/**
- * Expire the customer's open Checkout sessions, so that an older tab cannot
- * complete a second subscription. A session that completed first has already
- * created its subscription.
- */
 const expireOpenCheckoutSessions = async (customerId: string) => {
   const sessions = await stripeApi.listCheckoutSessions({
     customer: customerId,
@@ -227,12 +193,6 @@ const expireOpenCheckoutSessions = async (customerId: string) => {
   );
 };
 
-/**
- * Run `run` under the user's billing lock and release it however `run` ends;
- * while another action holds it, throw without running. Checkout and account
- * deletion take it: two at once could each find no session or subscription and
- * leave two payable sessions, or one outliving the account.
- */
 export const withBillingLock = async <A>(
   ctx: ActionCtx,
   userId: Id<"users">,
@@ -277,12 +237,7 @@ export const withBillingLock = async <A>(
   return result;
 };
 
-/**
- * Expire the customer's open Checkout sessions, then cancel every subscription
- * that can still charge them; sessions go first, so none can create a
- * subscription after the list was read. A failed Stripe call rejects with its
- * ExternalServiceError.
- */
+// Expire open Checkout sessions before cancelling subscriptions so none can create a new subscription.
 const endStripeBilling = async (stripeCustomerId: string) => {
   await expireOpenCheckoutSessions(stripeCustomerId);
   const subscriptions = await listStripeSubscriptions(stripeCustomerId);
@@ -293,10 +248,6 @@ const endStripeBilling = async (stripeCustomerId: string) => {
   );
 };
 
-/**
- * End the customer's billing with endStripeBilling. Throws when a step fails,
- * so account deletion stops and the user is not charged without an account.
- */
 export const cancelUserSubscriptions = async (
   stripeCustomerId: string | undefined
 ) => {
@@ -321,9 +272,6 @@ export const cancelUserSubscriptions = async (
   }
 };
 
-/**
- * Generate checkout link for a subscription
- */
 export const generateCheckoutLink = action({
   args: {
     cancelUrl: v.optional(v.string()),
@@ -412,9 +360,6 @@ export const generateCheckoutLink = action({
   returns: v.object({ url: v.string() }),
 });
 
-/**
- * Generate customer portal URL for managing subscription
- */
 export const generateCustomerPortalUrl = action({
   args: {
     returnUrl: v.optional(v.string()),
@@ -446,12 +391,7 @@ export const generateCustomerPortalUrl = action({
   returns: v.object({ url: v.string() }),
 });
 
-/**
- * Set a subscription to cancel at period end, or cancel it now when Stripe
- * refuses because it is incomplete: never paid, it has no period to finish.
- * The sync can show one paid seconds ago as incomplete, so Stripe's answer
- * decides; one synced as anything else has left incomplete for good.
- */
+// Stripe refuses cancel_at_period_end on incomplete subscriptions; cancel immediately when refused.
 const cancelAtPeriodEndOrNow = async (
   syncedStatus: string,
   stripeSubscriptionId: string
@@ -470,10 +410,6 @@ const cancelAtPeriodEndOrNow = async (
   }
 };
 
-/**
- * Cancel current subscription
- * Uses Stripe's cancel at period end by default
- */
 export const cancelCurrentSubscription = action({
   args: {
     cancelImmediately: v.optional(v.boolean()),
@@ -519,9 +455,6 @@ export const cancelCurrentSubscription = action({
   returns: v.null(),
 });
 
-/**
- * Reactivate a subscription that was set to cancel at period end
- */
 export const reactivateSubscription = action({
   args: {},
   handler: (ctx) =>
@@ -561,13 +494,6 @@ export const reactivateSubscription = action({
   returns: v.null(),
 });
 
-/**
- * Sync subscription status from Stripe API.
- * Called when user returns from checkout and webhook hasn't arrived yet.
- * Saves what Stripe returns, so the app does not depend on the webhook.
- *
- * @see https://raw.githubusercontent.com/t3dotgg/stripe-recommendations/refs/heads/main/README.md
- */
 export const syncSubscriptionFromStripe = action({
   args: {},
   handler: async (ctx) => {
@@ -622,12 +548,6 @@ interface CleanupFailureReport {
   readonly stripeCustomerId: string;
 }
 
-/**
- * Record a customer whose billing cleanup stopped, email the owner, then note
- * on the record that the alert was queued. A failed step is logged and the
- * next still runs, so the owner hears even without a record. It never
- * rejects, so it cannot fail the action or hide the caller's own error.
- */
 const reportBillingCleanupFailure = async (
   ctx: ActionCtx,
   report: CleanupFailureReport
@@ -683,12 +603,6 @@ const reportBillingCleanupFailure = async (
   }
 };
 
-/**
- * End the billing of a user deleted outside the app, such as in the WorkOS
- * dashboard. The user record, and with it the in-app billing portal, is
- * already gone, so a failed attempt schedules the next one, and the last
- * records the failure and alerts the owner.
- */
 export const cancelDeletedUserBilling = internalAction({
   args: {
     attempt: v.number(),

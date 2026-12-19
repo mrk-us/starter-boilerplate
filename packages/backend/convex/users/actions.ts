@@ -15,9 +15,6 @@ import { assertWithinRateLimit, rateLimiter } from "../ratelimiter";
 import { catchServiceError } from "../services";
 import { userSchema } from "./validation";
 
-/**
- * A name a person typed, trimmed and checked
- */
 const parseName = (name: string) => {
   const parsed = userSchema.shape.name.safeParse(name.trim());
   if (!parsed.success) {
@@ -35,7 +32,6 @@ const updateUserFailed = () =>
     message: ERROR_MESSAGE.UNKNOWN,
   });
 
-/** Set the name in WorkOS; a WorkOS failure is logged and answered generically. */
 const updateWorkOSName = (
   options: Parameters<typeof workosApi.updateUser>[0]
 ) =>
@@ -44,9 +40,6 @@ const updateWorkOSName = (
     throw updateUserFailed();
   });
 
-/**
- * Update user's name (updates both WorkOS and Convex DB)
- */
 export const updateName = action({
   args: {
     name: v.string(),
@@ -77,10 +70,6 @@ export const updateName = action({
   },
 });
 
-/**
- * Complete user setup (updates WorkOS with name, marks setupComplete in DB)
- * User should already exist from auth callback - this just completes their profile
- */
 export const completeSetup = action({
   args: {
     name: v.string(),
@@ -111,9 +100,6 @@ export const completeSetup = action({
   },
 });
 
-/**
- * Public action: Delete user account (cancels subscription, deletes from WorkOS and db)
- */
 export const deleteUser = action({
   args: {},
   handler: async (ctx) => {

@@ -1,7 +1,6 @@
 import { Button } from "@repo/ui/components/button";
 import { useRouter } from "@tanstack/react-router";
 
-/** `onRetry` replaces the default, which reloads the route's data */
 export const ErrorPage = ({ onRetry }: { onRetry?: () => void }) => {
   const router = useRouter();
 

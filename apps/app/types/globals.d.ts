@@ -1,9 +1,4 @@
-/**
- * Window Controls Overlay — shipped by Chromium and enabled by the Electron
- * shell's `titleBarOverlay`, but not yet in TypeScript's DOM lib.
- *
- * @see https://developer.mozilla.org/en-US/docs/Web/API/WindowControlsOverlay
- */
+// Chromium Window Controls Overlay API; not in TypeScript's DOM lib yet.
 interface WindowControlsOverlayGeometryChangeEvent extends Event {
   readonly titlebarAreaRect: DOMRect;
   readonly visible: boolean;

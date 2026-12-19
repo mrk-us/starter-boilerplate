@@ -1,6 +1,5 @@
 import { tryCatchRaw } from "@repo/shared";
 
-/** Values a logger adds to each of its lines, such as `emailId`. */
 // oxlint-disable-next-line repo/no-unsafe-dictionary-type -- formatValue prints any value safely.
 type LogFields = Readonly<Record<string, unknown>>;
 
@@ -13,7 +12,6 @@ export interface Logger {
   readonly error: Write;
   readonly info: Write;
   readonly warn: Write;
-  /** A logger that adds `fields` to each line, after this logger's own. */
   readonly with: (fields: LogFields) => Logger;
 }
 
@@ -39,11 +37,6 @@ const formatValue = (value: unknown): string => {
   return text.ok ? text.data : UNPRINTABLE;
 };
 
-/**
- * Fields an SDK error keeps outside its message and stack, such as its code,
- * HTTP status and request id. Only these print, as text or numbers: others,
- * such as `raw` and `headers`, can hold the API key or a person's details.
- */
 const ERROR_DETAILS = [
   "type",
   "rawType",
@@ -67,10 +60,7 @@ const isPrintable = (key: string, value: unknown) =>
     value !== "" &&
     (key !== "error" || OAUTH_ERROR_CODE.test(value)));
 
-/**
- * An error's ERROR_DETAILS as `key=value` words. Reads data properties only,
- * so a getter never runs inside a log call.
- */
+// Reads own data properties only so getters never execute inside a log call.
 export const describeDetails = (error: Error) =>
   ERROR_DETAILS.flatMap((key) => {
     const value = Object.getOwnPropertyDescriptor(error, key)?.value;
@@ -83,10 +73,6 @@ const describeError = (error: Error) => {
   return details === "" ? text : `${text}\n[details]: ${details}`;
 };
 
-/**
- * The error, then each cause below it as `[cause]: ...`, since a service
- * error keeps the SDK's own error and message in its cause.
- */
 const formatError = (error: Error) => {
   const lines = [describeError(error)];
   const seen = new Set<unknown>([error]);
@@ -112,12 +98,6 @@ const formatError = (error: Error) => {
   return lines.join("\n");
 };
 
-/**
- * One line: the message parts, then each field as `key=value`, then any
- * `Error` among the parts on the lines below. Convex stamps each line with its
- * time and level, so the line leaves them out. Pass a secret's name, never its
- * value: nothing here can tell a secret from other text.
- */
 const formatLine = (parts: readonly unknown[], fields: LogFields) => {
   const words: string[] = [];
   const errors: string[] = [];
@@ -152,9 +132,4 @@ const makeLogger = (fields: LogFields): Logger => {
   };
 };
 
-/**
- * The backend's leveled logger. Each level goes to its console method, so
- * `log.error` reaches `console.error`, and Convex shows and filters it as an
- * error.
- */
 export const log = makeLogger({});

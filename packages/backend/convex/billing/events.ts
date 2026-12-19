@@ -9,11 +9,6 @@ import { subscriptionPhase } from "./subscription";
 
 type ActionCtx = GenericActionCtx<GenericDataModel>;
 
-/**
- * Welcome a subscription to Pro once it grants Pro access. Stripe creates a
- * subscription as incomplete while its first payment is pending, and it
- * becomes active in a later update.
- */
 const welcomeProSubscription = async (
   ctx: ActionCtx,
   subscription: Stripe.Subscription
@@ -34,12 +29,6 @@ const welcomeProSubscription = async (
   });
 };
 
-/**
- * Stripe webhook events to enable: checkout.session.completed,
- * customer.{created,updated}, customer.subscription.{created,updated,deleted},
- * invoice.{created,finalized,paid,payment_failed},
- * payment_intent.{succeeded,payment_failed}.
- */
 export const stripeEventHandlers: StripeEventHandlers = {
   "customer.subscription.created": (ctx, event) =>
     welcomeProSubscription(ctx, event.data.object),
@@ -78,7 +67,6 @@ export const stripeEventHandlers: StripeEventHandlers = {
   },
 };
 
-/** Logs every Stripe event the component receives, handled or not. */
 export const onStripeEvent = (
   _ctx: ActionCtx,
   event: Stripe.Event

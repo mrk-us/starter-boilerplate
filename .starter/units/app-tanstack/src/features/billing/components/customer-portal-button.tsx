@@ -15,9 +15,6 @@ interface CustomerPortalButtonProps {
   variant?: VariantProps<typeof buttonVariants>["variant"];
 }
 
-/**
- * A button that opens the Stripe Customer Portal for subscription management.
- */
 export const CustomerPortalButton = ({
   children,
   variant = "outline",

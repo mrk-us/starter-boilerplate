@@ -5,11 +5,7 @@ import { getReturnPath } from "../return-path";
 
 const GOOGLE_OAUTH_PROVIDER = "GoogleOAuth";
 
-/**
- * `getAuthorizationUrl` writes the PKCE verifier cookie that `/callback`
- * checks, so call this only when the browser is about to be redirected. It
- * takes no screen hint because WorkOS rejects one for a social provider.
- */
+// getAuthorizationUrl writes the PKCE cookie; omit screenHint because WorkOS rejects it for social providers.
 export const getGoogleOAuthAuthorizationUrl = createServerFn({
   method: "POST",
 })

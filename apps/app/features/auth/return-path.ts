@@ -7,10 +7,6 @@ const MAX_RETURN_PATH_LENGTH = 2048;
 
 const PARSE_BASE = "http://return-path.invalid";
 
-/**
- * A same-origin path, percent-encoded so it is a valid Location header and
- * short enough for OAuth state, or "/" when it is neither.
- */
 export const getReturnPath = (path: unknown): string => {
   if (typeof path !== "string" || !SAME_ORIGIN_PATH.test(path)) {
     return "/";

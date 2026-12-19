@@ -63,10 +63,6 @@ export const getRouter = () => {
   return router;
 };
 
-/**
- * Bridges AuthKit's session state to Convex, which expects to be handed a fresh
- * JWT on demand rather than reading one from context.
- */
 const useAuthFromAuthKit = () => {
   const { user, loading } = useAuth();
   const { getAccessToken, refresh } = useAccessToken();

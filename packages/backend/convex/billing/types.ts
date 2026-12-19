@@ -18,9 +18,6 @@ export type StripePriceLookupKey =
 export type SubscriptionPricing =
   (typeof SUBSCRIPTION_PRICING)[keyof typeof SUBSCRIPTION_PRICING];
 
-/**
- * Product information
- */
 export interface ProductInfo {
   id: string;
   interval: SubscriptionInterval;

@@ -6,9 +6,6 @@ import { STRIPE_PRICE_LOOKUP_KEY, SUBSCRIPTION_INTERVAL } from "./constants";
 import { subscribedState, subscriptionPhase } from "./subscription";
 import type { SubscriptionInterval, UserSubscription } from "./types";
 
-/**
- * Get subscription status for a user by querying the Stripe component's subscriptions table.
- */
 export const getSubscriptionStatusForUser = async (
   ctx: GenericQueryCtx<DataModel>,
   userId: Id<"users">
@@ -53,11 +50,6 @@ export const getSubscriptionStatusForUser = async (
   };
 };
 
-/**
- * Create a SHA-256 hash of the input data using Web Crypto API.
- * Works in browsers, Cloudflare Workers, Convex runtime, and Node.js 15+.
- * Returns a truncated 16-character hex string for URL-friendly use.
- */
 const createSha256Hash = async (data: string): Promise<string> => {
   // Encode the string as a Uint8Array (UTF-8)
   const encoder = new TextEncoder().encode(data);
@@ -73,10 +65,6 @@ const createSha256Hash = async (data: string): Promise<string> => {
   return hashHex.slice(0, 16);
 };
 
-/**
- * Create a deterministic hash of subscription state.
- * Used to detect if subscription has changed (e.g., webhook updated it).
- */
 export const createSubscriptionHash = (
   subscription: UserSubscription
 ): Promise<string> =>

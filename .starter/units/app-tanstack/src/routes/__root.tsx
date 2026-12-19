@@ -16,11 +16,6 @@ import { ThemeProvider } from "@/features/shared/providers/theme";
 
 import appCssUrl from "@/styles/app.css?url";
 
-/**
- * Tags the root element before React renders, so the first paint already has
- * the desktop styles and the right titlebar inset. `<html>` is marked
- * `suppressHydrationWarning`, so this causes no hydration mismatch.
- */
 const DESKTOP_ROOT_CLASS_SCRIPT = `(function(){var d=window.desktop;if(!d)return;var c=document.documentElement.classList;c.add("electron","electron-"+d.platform);var o=navigator.windowControlsOverlay;if(o&&o.visible)c.add("wco");})();`;
 
 const RootComponent = () => (

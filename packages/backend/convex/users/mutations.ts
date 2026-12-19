@@ -10,10 +10,6 @@ import { fromAddress, resend } from "../emails/index";
 import { ERROR_MESSAGE } from "../errors/constants";
 import { log } from "../log";
 
-/**
- * Record that a WorkOS user was deleted, and answer whether it already was.
- * Both deletion paths call this, even when the user record is already gone.
- */
 export const recordUserDeletion = async (ctx: MutationCtx, authId: string) => {
   const deletedUser = await ctx.db
     .query("deletedUsers")
@@ -26,18 +22,9 @@ export const recordUserDeletion = async (ctx: MutationCtx, authId: string) => {
   return deletedUser !== null;
 };
 
-/**
- * Whether a name that WorkOS saved at updatedAt is newer than the stored one.
- * Two saves can reach WorkOS in one order and this table in the other.
- * WorkOS timestamps are ISO 8601 strings, which compare in time order.
- */
 const isNewerName = (user: Doc<"users">, updatedAt: string) =>
   user.nameUpdatedAt === undefined || updatedAt > user.nameUpdatedAt;
 
-/**
- * Internal mutation: Create the user's record if it doesn't exist.
- * Existing records stay in sync through the WorkOS user.updated webhook.
- */
 export const createUserIfMissing = internalMutation({
   args: {
     authId: v.string(),
@@ -78,9 +65,6 @@ export const createUserIfMissing = internalMutation({
   returns: v.object({ created: v.boolean(), userId: v.id("users") }),
 });
 
-/**
- * Internal mutation: Update user's name
- */
 export const updateUserName = internalMutation({
   args: {
     authId: v.string(),
@@ -112,10 +96,6 @@ export const updateUserName = internalMutation({
   },
 });
 
-/**
- * Internal mutation: Complete user setup by authId
- * Called by the completeSetup action after updating WorkOS
- */
 export const completeSetupInternal = internalMutation({
   args: {
     authId: v.string(),
@@ -154,10 +134,6 @@ export const completeSetupInternal = internalMutation({
   },
 });
 
-/**
- * Internal mutation: Queue the rendered welcome email to the user's current
- * address. A user deleted since setup gets no email.
- */
 export const queueWelcomeEmail = internalMutation({
   args: {
     html: v.string(),
@@ -178,9 +154,6 @@ export const queueWelcomeEmail = internalMutation({
   },
 });
 
-/**
- * Internal mutation: Delete user
- */
 export const deleteUser = internalMutation({
   args: {
     authId: v.string(),
