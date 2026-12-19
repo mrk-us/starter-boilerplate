@@ -20,7 +20,6 @@ interface ConfirmDialogProps {
   cancelLabel: string;
   confirmLabel: string;
   description: ReactNode;
-  /** Rejects with an Error whose message is written for a person. */
   onConfirm: () => Promise<void>;
   title: string;
   trigger: ReactElement;
@@ -32,7 +31,6 @@ type ConfirmDialogState =
   | { state: "submitting" }
   | { error: unknown; state: "failed" };
 
-/** Asks before a destructive action, and stays open until it succeeds. */
 const ConfirmDialog = ({
   cancelLabel,
   confirmLabel,

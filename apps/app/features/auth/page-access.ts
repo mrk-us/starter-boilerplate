@@ -7,7 +7,6 @@ type PageAccess =
   | { kind: "fail" }
   | { kind: "redirect"; to: "/" | "/setup" };
 
-/** What the page at `pathname` shows this person. */
 export const pageAccess = (
   state: CurrentUser["state"],
   pathname: string

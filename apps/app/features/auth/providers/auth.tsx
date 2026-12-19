@@ -10,7 +10,6 @@ import { ErrorPage } from "@/features/shared/components/error-page";
 import { SectionSpinner } from "@/features/shared/components/section-spinner";
 import { useCurrentUser } from "@/features/user/hooks";
 
-/** Shows each page only to a person who may see it now. */
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const router = useRouter();
   const pathname = usePathname();

@@ -23,9 +23,6 @@ crons.cron(
   {}
 );
 
-/**
- * Cleanup old Resend emails
- */
 export const cleanupResend = internalMutation({
   args: {},
   handler: async (ctx) => {

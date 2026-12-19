@@ -13,9 +13,6 @@ interface CheckoutButtonProps {
   variant: VariantProps<typeof buttonVariants>["variant"];
 }
 
-/**
- * A checkout button that creates a Stripe checkout session when clicked.
- */
 export const CheckoutButton = ({
   priceLookupKey,
   children,

@@ -1,6 +1,5 @@
 import { getErrorMessage } from "@repo/shared";
 
-/** The check with Stripe, as `useMutation` reports it. */
 type StripeCheck =
   | { status: "idle" | "pending" }
   | { error: unknown; status: "error" }
@@ -13,10 +12,6 @@ export type CheckoutConfirmation =
   | { message: string; state: "failed" }
   | { state: "confirmed" };
 
-/**
- * Where a finished checkout stands. A subscription hash that differs from the
- * one before checkout means the webhook arrived, whatever the check says.
- */
 export const checkoutConfirmation = ({
   check,
   currentHash,

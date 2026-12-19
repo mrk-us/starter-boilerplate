@@ -1,9 +1,4 @@
-/**
- * Stripe's API, through its SDK. The SDK aborts an attempt after 80 s and
- * retries a lost connection and the answers Stripe marks retryable twice, with
- * an idempotency key on every POST, so nothing here retries. A write that still
- * fails as Unavailable may have applied.
- */
+// Stripe SDK aborts after 80 s and retries retryable failures twice with POST idempotency keys; do not retry here.
 import { ConvexError } from "convex/values";
 import { Stripe } from "stripe";
 
@@ -17,20 +12,13 @@ import { STRIPE_API_VERSION } from "./constants";
 // Prefixes of the secret and restricted keys Stripe makes in test mode
 const TEST_KEY_PREFIXES = ["sk_test_", "rk_test_"];
 
-/**
- * The customer's page in the Stripe dashboard, under /test when the
- * deployment's key is a test key. Only that one fact about the key is read.
- */
 export const stripeCustomerDashboardUrl = (stripeCustomerId: string) => {
   const key = readEnv("STRIPE_SECRET_KEY");
   const testMode = TEST_KEY_PREFIXES.some((prefix) => key?.startsWith(prefix));
   return `https://dashboard.stripe.com/${testMode ? "test/" : ""}customers/${encodeURIComponent(stripeCustomerId)}`;
 };
 
-/**
- * Why a Stripe request failed. Stripe reports some rate limits as a 400
- * with the code `rate_limit`, so the SDK's error type decides those.
- */
+// Stripe reports some rate limits as HTTP 400 with code rate_limit.
 const reasonFor = (cause: unknown): ExternalServiceReason => {
   if (
     !(cause instanceof Stripe.errors.StripeError) ||
@@ -47,10 +35,6 @@ const reasonFor = (cause: unknown): ExternalServiceReason => {
   );
 };
 
-/**
- * Run one Stripe request, including one the Stripe component sends with the
- * deployment's key, and reject with an ExternalServiceError when it fails.
- */
 export const callStripe = async <A>(
   operation: string,
   run: () => Promise<A>
@@ -67,19 +51,13 @@ export const callStripe = async <A>(
   }
 };
 
-/**
- * Whether Stripe refused an update as it refuses any update but metadata on an
- * incomplete subscription: an invalid request with HTTP 400 and no error code.
- * Stripe has codes for its other refusals of a subscription update, such as
- * one that was canceled.
- */
+// Stripe refuses non-metadata updates on incomplete subscriptions with HTTP 400 and no error code.
 export const isIncompleteSubscriptionRefusal = (error: ExternalServiceError) =>
   error.reason._tag === "Refused" &&
   error.reason.status === 400 &&
   error.cause instanceof Stripe.errors.StripeInvalidRequestError &&
   error.cause.code === undefined;
 
-/** Every item of an SDK list, across all of its pages. */
 const allItems = async <A>(items: AsyncIterable<A>) => {
   const all: A[] = [];
   for await (const item of items) {
@@ -105,12 +83,10 @@ const request =
     return await callStripe(operation, () => send(client, ...args));
   };
 
-/** The Stripe operations the backend uses, one request each. */
 export const stripeApi = {
   cancelSubscription: request("cancelSubscription", (client, id: string) =>
     client.subscriptions.cancel(id)
   ),
-  /** Cancel at the end of the billing period, so access lasts until then. */
   cancelSubscriptionAtPeriodEnd: request(
     "cancelSubscriptionAtPeriodEnd",
     (client, id: string) =>
@@ -125,7 +101,6 @@ export const stripeApi = {
     "expireCheckoutSession",
     (client, id: string) => client.checkout.sessions.expire(id)
   ),
-  /** Reads every page, so a full first page cannot hide the rest. */
   listCheckoutSessions: request(
     "listCheckoutSessions",
     (client, params: Stripe.Checkout.SessionListParams) =>
@@ -134,7 +109,6 @@ export const stripeApi = {
   listPrices: request("listPrices", (client, params: Stripe.PriceListParams) =>
     client.prices.list(params)
   ),
-  /** Reads every page, so a full first page cannot hide the rest. */
   listSubscriptions: request(
     "listSubscriptions",
     (client, params: Stripe.SubscriptionListParams) =>
@@ -150,10 +124,6 @@ const retryIn = (seconds: number | undefined) => {
   return `in ${whole} ${whole === 1 ? "second" : "seconds"}`;
 };
 
-/**
- * What a person reads for each reason. The error's own message and cause can
- * hold request details, so they stay out.
- */
 const MESSAGES: Readonly<
   Record<Exclude<ExternalServiceReason["_tag"], "RateLimited">, string>
 > = {
@@ -174,11 +144,6 @@ const messageFor = (reason: ExternalServiceReason) =>
     ? `Stripe is busy. Try again ${retryIn(reason.retryAfterSeconds)}.`
     : MESSAGES[reason._tag];
 
-/**
- * The `ConvexError` a billing action answers with for a Stripe failure, and a
- * warning that names the operation and reason it replaces, followed by the
- * failure with Stripe's own message, code and request id.
- */
 export const stripeErrorToConvexError = (error: ExternalServiceError) => {
   log.warn(`stripe.${error.operation} failed: ${error.reason._tag}`, error);
   return new ConvexError({
@@ -193,11 +158,6 @@ export const stripeErrorToConvexError = (error: ExternalServiceError) => {
 // Keeps the stored summary and the alert short whatever Stripe's fields hold
 const MAX_FAILURE_SUMMARY_LENGTH = 300;
 
-/**
- * What failed, for the owner: the Stripe operation, the reason and the SDK
- * fields the logger prints, or only the class of an unexpected error. Messages
- * stay out, as they can hold the key or a customer's details.
- */
 export const billingFailureSummary = (error: unknown) => {
   if (!(error instanceof ExternalServiceError)) {
     const kind = error instanceof Error ? error.constructor.name : typeof error;

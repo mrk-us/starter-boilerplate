@@ -1,11 +1,5 @@
 import React from "react";
 
-/**
- * useNotification
- * @param title The title of the notification.
- * @param options The options for the notification.
- * @returns A function to trigger the notification.
- */
 export const useNotification = (
   title: string,
   options?: NotificationOptions

@@ -10,12 +10,9 @@ import outtrueBaseline from "./lint/outtrue-baseline.json" with { type: "json" }
 type Rules = NonNullable<OxlintConfig["rules"]>;
 
 interface ImportBoundary {
-  /** Whole package specifiers, such as "desktop". */
   names: string[];
-  /** Specifier globs, matched like .gitignore lines. */
   globs: string[];
   message: string;
-  /** Let `import type` through, since types never reach the bundle. */
   allowTypeImports?: boolean;
 }
 

@@ -9,7 +9,6 @@ const CONVEX_SERVER_FAILURE_PATTERN = /\[Request ID: [^\]]*\]/u;
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
-/** The value's code and message, or undefined when either is not text. */
 const errorFields = (value: unknown): Partial<AppError> | undefined => {
   if (!isObject(value)) {
     return undefined;
@@ -68,11 +67,6 @@ export const parseAppError = (error: unknown): AppError => {
 export const getErrorMessage = (error: unknown): string =>
   parseAppError(error).message;
 
-/**
- * An Error to throw where a person reads the failure, such as from a form's
- * submit validator: its message is what `getErrorMessage` gives, and its
- * cause keeps what failed.
- */
 export const toDisplayError = (error: unknown): Error =>
   new Error(getErrorMessage(error), { cause: error });
 

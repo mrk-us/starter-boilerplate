@@ -18,11 +18,6 @@ const findStripeCustomerId = async (
   return customer?.stripeCustomerId;
 };
 
-/**
- * Remove what the app keeps for a user deleted in WorkOS: its mark of a first
- * password not yet set and its record, and start ending its billing. The
- * user.deleted webhook and the sign-up cleanup both call it, in either order.
- */
 export const removeDeletedUser = async (ctx: MutationCtx, authId: string) => {
   const alreadyRemoved = await recordUserDeletion(ctx, authId);
 
@@ -64,11 +59,6 @@ export const removeDeletedUser = async (ctx: MutationCtx, authId: string) => {
   await ctx.db.delete(user._id);
 };
 
-/**
- * Whether the account's owner got in, which WorkOS may not show: only a
- * signed-in person finishes setup, saves a name or opens billing, which
- * creates a Stripe customer.
- */
 export const isAccountInUse = async (ctx: MutationCtx, authId: string) => {
   const user = await ctx.db
     .query("users")

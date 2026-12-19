@@ -11,7 +11,6 @@ const SET_PASSWORD_TOKEN_TTL_MS = 30 * 60 * 1000;
 // the link opened. A forwarded link stays bounded by its own rate limit.
 const EMAIL_LINK_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 
-/** The address of a visitor, signed by the app server */
 export interface ClientProof {
   address: string;
   proof: string;
@@ -50,11 +49,7 @@ const verify = async (label: string, value: string, signature: string) =>
     encoder.encode(`${label}:${value}`)
   );
 
-/**
- * Convex cannot see the address of a caller, so the app server signs it. Only
- * the last X-Forwarded-For entry comes from the nearest proxy. The client can
- * write the entries before it.
- */
+// Only the last X-Forwarded-For entry comes from the nearest proxy; earlier ones are client-controlled.
 export const createClientProof = async (
   forwardedFor: string | null | undefined
 ): Promise<ClientProof> => {
@@ -66,18 +61,12 @@ export const createClientProof = async (
 export const isClientProofValid = ({ address, proof }: ClientProof) =>
   verify("client", address, proof);
 
-/**
- * Proves that this client entered the emailed code for this account, so it may
- * choose the account's first password until the token expires. Its label keeps
- * it from passing as any other proof, and it names one account.
- */
 export const createSetPasswordToken = async (authId: string) => {
   const expiresAt = Date.now() + SET_PASSWORD_TOKEN_TTL_MS;
   const signature = await sign("set-password", `${authId}:${expiresAt}`);
   return `${authId}.${expiresAt}.${signature}`;
 };
 
-/** The account a valid, unexpired token names, or null. */
 export const readSetPasswordToken = async (token: string) => {
   const [authId = "", expiresAt = "", signature = "", ...rest] =
     token.split(".");
@@ -90,11 +79,6 @@ export const readSetPasswordToken = async (token: string) => {
   return valid ? authId : null;
 };
 
-/**
- * Proves only that this client received an email we sent to this address, so
- * its code attempts use their own limit, which no one without the mailbox can
- * spend. It verifies nothing and sets nothing.
- */
 export const createEmailLinkToken = async (email: string) => {
   const expiresAt = Date.now() + EMAIL_LINK_TOKEN_TTL_MS;
   return `${expiresAt}.${await sign("email-link", `${email}:${expiresAt}`)}`;

@@ -13,10 +13,6 @@ import { readEnv } from "../env";
 import { log } from "../log";
 import { stripeCustomerDashboardUrl } from "./stripe";
 
-/**
- * A billing cleanup failure, as recordBillingCleanupFailure returns it. When
- * recording it failed, it has no failureId and its subscriptions are unknown.
- */
 interface BillingCleanupFailure {
   readonly attempts: number;
   readonly authId: string;
@@ -27,11 +23,6 @@ interface BillingCleanupFailure {
   readonly subscriptionIds?: readonly string[];
 }
 
-/**
- * Tell the owner at BILLING_ALERT_EMAIL that a deleted user's Stripe billing
- * must be cancelled by hand. Returns false, with a warning, when the variable
- * is unset; a failed render or send rejects.
- */
 export const sendBillingCleanupAlert = async (
   ctx: ActionCtx,
   failure: BillingCleanupFailure
@@ -65,9 +56,6 @@ export const sendBillingCleanupAlert = async (
   return true;
 };
 
-/**
- * Send the welcome to Pro email (triggered when a subscription grants Pro)
- */
 export const sendWelcomeToProEmail = internalAction({
   args: {
     name: v.string(),

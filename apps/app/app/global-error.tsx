@@ -3,7 +3,6 @@
 import "@repo/ui/globals.css";
 import ErrorPage from "./error";
 
-/** Replaces the root layout when the layout itself fails to render. */
 export default function GlobalError() {
   return (
     <html lang="en">

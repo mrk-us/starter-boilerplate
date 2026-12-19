@@ -9,14 +9,6 @@ const authFunctions: AuthFunctions = {
   authKitEvent: internal.auth.events.authKitEvent,
 };
 
-/**
- * Needs WORKOS_API_KEY, WORKOS_CLIENT_ID, WORKOS_WEBHOOK_SECRET and
- * WORKOS_ACTION_SECRET, the Action signing secret or a setup placeholder.
- */
-
-/**
- * Initialize AuthKit component
- */
 export const authKit = new AuthKit<DataModel>(components.workOSAuthKit, {
   authFunctions,
 });

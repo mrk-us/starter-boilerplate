@@ -1,9 +1,4 @@
-/**
- * Like `tryCatch`, but `error` is the raw thrown value, unparsed and unlogged:
- * for code that checks an SDK error's status, compares it with an abort
- * reason or only falls back. Test `ok`, not `error`: a thrown `undefined`,
- * `null`, `0` or `""` leaves a falsy `error` on a failure.
- */
+// Check ok, not error: a thrown falsy value leaves error falsy.
 
 interface RawSuccess<T> {
   ok: true;
@@ -25,19 +20,13 @@ const settle = async <T>(promise: Promise<T>): Promise<RawResult<T>> => {
   }
 };
 
-/** A function that only throws, which the async overload would also match */
+// Keeps () => never from matching the async overload.
 export function tryCatchRaw(fn: () => never): RawResult<never>;
 
-/** Settle a promise, or an async function, into a raw result. */
 export function tryCatchRaw<T>(
   input: Promise<T> | (() => Promise<T>)
 ): Promise<RawResult<T>>;
 
-/**
- * Run a sync function into a raw result. A returned promise is settled, so a
- * function typed `any`, `unknown` or `T | Promise<T>` can give a promise of a
- * result where the type says a result: await the call when that can happen.
- */
 export function tryCatchRaw<T>(fn: () => T): RawResult<T>;
 
 export function tryCatchRaw<T>(

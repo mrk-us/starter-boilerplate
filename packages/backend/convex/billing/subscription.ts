@@ -16,10 +16,6 @@ const PHASE_BY_STRIPE_STATUS = new Map<string, SubscriptionPhase>([
   ["incomplete_expired", "ended"],
 ]);
 
-/**
- * What a Stripe status means here. One that Stripe adds later is "unknown":
- * it gives no access, and counts as a subscription that can charge.
- */
 export const subscriptionPhase = (
   stripeStatus: string
 ): SubscriptionPhase | "unknown" =>
@@ -28,7 +24,6 @@ export const subscriptionPhase = (
 export const canStillCharge = ({ status }: { readonly status: string }) =>
   subscriptionPhase(status) !== "ended";
 
-/** Where a subscription stands for the person who has it. */
 export const subscribedState = ({
   cancelAtPeriodEnd,
   status,

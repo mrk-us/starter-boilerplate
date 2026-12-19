@@ -12,11 +12,7 @@ import { getClientProof } from "./client-proof.server";
 import { relayErrorMessage } from "./relay-error-message";
 import { convexHttpClient, syncUserToDb } from "./user-sync.server";
 
-/**
- * Persists a WorkOS session. AuthKit has no sign-in-with-tokens helper, so the
- * session is sealed with the cookie password and TTL `AuthKitCore` uses and
- * saved through the storage adapter. Tokens never reach the client.
- */
+// AuthKit has no sign-in-with-tokens helper, so seal with AuthKitCore's cookie password and TTL.
 const saveSession = async (authResponse: AuthenticateResult) => {
   await syncUserToDb(authResponse.accessToken);
 
@@ -36,7 +32,6 @@ const saveSession = async (authResponse: AuthenticateResult) => {
   await authkit.saveSession(undefined, sealedSession);
 };
 
-/** Signs in with email and password and persists the WorkOS session. */
 export const signIn = createServerFn({ method: "POST" })
   .validator(signInSchema)
   .handler(async ({ data }) => {
@@ -51,11 +46,6 @@ export const signIn = createServerFn({ method: "POST" })
     await saveSession(authResponse);
   });
 
-/**
- * Sets the first password of a new account with the token its code earned,
- * and persists the session that follows. `signedIn` is false when the password
- * is set but sign-in did not work.
- */
 export const setFirstPassword = createServerFn({ method: "POST" })
   .validator(setPasswordSchema)
   .handler(async ({ data }) => {

@@ -8,12 +8,7 @@ import { useEffect, useRef } from "react";
 // accepts the old one until then, so an earlier reload would return to this page.
 const LOST_SESSION_GRACE_MS = 15_000;
 
-/**
- * The server redirects to sign-in only on navigation, so an open page stays
- * empty when its session ends. A reload lets the server redirect it and keep the
- * return path. Going to /sign-in directly would not work, because the server
- * sends a session that it still accepts back to the home page.
- */
+// Reload instead of navigating to /sign-in; the server bounces a still-accepted session back home.
 export const useReloadOnLostSession = () => {
   const { isAuthenticated, isLoading } = useConvexAuth();
   const wasAuthenticated = useRef(false);

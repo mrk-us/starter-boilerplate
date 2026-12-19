@@ -1,10 +1,5 @@
 import { defineConfig } from "electron-vite";
 
-/**
- * The deployed `apps/app` URL the packaged shell renders. Override per release
- * with `DESKTOP_APP_URL=https://app.example.com bun run build:desktop`; the dev
- * script points `ELECTRON_APP_URL` at the local app dev server instead.
- */
 const PLACEHOLDER_APP_URL = "https://app.example.com";
 const prodAppUrl = process.env.DESKTOP_APP_URL ?? PLACEHOLDER_APP_URL;
 
@@ -22,12 +17,7 @@ const sharedBuild = {
   sourcemap: false,
 } as const;
 
-/**
- * No `externalizeDepsPlugin` anywhere in this config. Without it every import —
- * the workspace contract included — is inlined into `dist-electron`, so
- * electron-builder resolves no runtime dependencies and packages no
- * `node_modules`. `electron` and Node built-ins stay external either way.
- */
+// Omit externalizeDepsPlugin so workspace imports inline into dist-electron with no packaged node_modules.
 export default defineConfig({
   main: {
     build: {

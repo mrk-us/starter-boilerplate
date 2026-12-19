@@ -6,14 +6,7 @@ import { log } from "../log";
 import { removeDeletedUser } from "../users/deletion";
 import { authKit } from "./index";
 
-/**
- * WorkOS webhook event handlers
- * These are backup/sync handlers - primary user creation happens in auth callback
- */
 export const authKitEventHandlers = {
-  /**
-   * Email verification requested - send verification email
-   */
   "email_verification.created": async (ctx, event) => {
     if (!event) {
       log.warn("No event data for email_verification.created webhook");
@@ -27,16 +20,10 @@ export const authKitEventHandlers = {
     );
   },
 
-  /**
-   * Invitation created (placeholder for future implementation)
-   */
   "invitation.created": async (_ctx, _event) => {
     // Invitation emails are not sent yet.
   },
 
-  /**
-   * Password reset requested - send reset email
-   */
   "password_reset.created": async (ctx, event) => {
     if (!event) {
       log.warn("No event data for password_reset.created webhook");
@@ -50,16 +37,9 @@ export const authKitEventHandlers = {
     );
   },
 
-  /**
-   * Session created
-   */
   "session.created": async (_ctx, _event) => {
     // Sessions are not recorded yet.
   },
-  /**
-   * User created - backup sync to local db
-   * User should already exist from auth callback, but create if not (idempotent)
-   */
   "user.created": async (ctx, event) => {
     const existingUser = await ctx.db
       .query("users")
@@ -91,9 +71,6 @@ export const authKitEventHandlers = {
     });
   },
 
-  /**
-   * User deleted - remove from local db
-   */
   "user.deleted": async (ctx, event) => {
     if (!event) {
       log.error("No event data for user.deleted webhook");
@@ -106,10 +83,6 @@ export const authKitEventHandlers = {
     await removeDeletedUser(ctx, event.data.id);
   },
 
-  /**
-   * User updated - sync changes to local db
-   * Creates user if not exists (handles edge cases)
-   */
   "user.updated": async (ctx, event) => {
     const user = await ctx.db
       .query("users")

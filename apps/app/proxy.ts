@@ -4,12 +4,6 @@ import type { NextRequest } from "next/server";
 import { getReturnPath } from "./features/auth/return-path";
 import { isEmailedLinkPath, isPublicPath, isSetupPath } from "./lib/routes";
 
-/**
- * AuthKit proxy with custom redirect logic and setup route handling
- *
- * Note: Setup completion check (onboarding) is handled at the page/layout level
- * via AuthProvider since WorkOS session doesn't include custom metadata.
- */
 export default async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 

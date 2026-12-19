@@ -8,9 +8,6 @@ import { fromAddress, resend } from "../emails/index";
 import { BILLING_LOCK_DURATION_MS } from "./constants";
 import { canStillCharge } from "./subscription";
 
-/**
- * Internal mutation: Update user's Stripe customer ID
- */
 export const updateStripeCustomerId = internalMutation({
   args: {
     stripeCustomerId: v.string(),
@@ -24,11 +21,6 @@ export const updateStripeCustomerId = internalMutation({
   },
 });
 
-/**
- * Internal mutation: Take the user's billing lock.
- * Returns the lock's expiry, which releases it, or null while another action
- * holds it.
- */
 export const claimBillingLock = internalMutation({
   args: {
     userId: v.id("users"),
@@ -49,10 +41,6 @@ export const claimBillingLock = internalMutation({
   returns: v.union(v.number(), v.null()),
 });
 
-/**
- * Internal mutation: Release the user's billing lock, unless it expired and
- * another action took it since. Account deletion can remove the user first.
- */
 export const releaseBillingLock = internalMutation({
   args: {
     expiresAt: v.number(),
@@ -83,12 +71,6 @@ const proWelcomeSent = async (
   return welcome !== null;
 };
 
-/**
- * Internal mutation: Schedule the welcome to Pro email once per subscription.
- * Stripe can deliver a webhook more than once, a subscription can return to
- * active after a payment issue, and a webhook can arrive for a user who was
- * deleted. None of these is a failure, so Stripe must not retry them.
- */
 export const sendProWelcomeEmailOnce = internalMutation({
   args: {
     stripeSubscriptionId: v.string(),
@@ -114,12 +96,6 @@ export const sendProWelcomeEmailOnce = internalMutation({
   },
 });
 
-/**
- * Internal mutation: Queue the rendered welcome to Pro email to the user's
- * current address. The subscription is recorded in the same transaction, so a
- * failed enqueue leaves it unwelcomed, and two scheduled welcomes for one
- * subscription send one email.
- */
 export const queueProWelcomeEmail = internalMutation({
   args: {
     html: v.string(),
@@ -148,12 +124,6 @@ export const queueProWelcomeEmail = internalMutation({
 // The newest rows the component returns; a customer has a handful at most
 const STORED_SUBSCRIPTIONS_LIMIT = 100;
 
-/**
- * Internal mutation: Record that cancelDeletedUserBilling stopped for a
- * customer, with the subscriptions the Stripe component stores for it that
- * can still charge. An unresolved record for the customer is updated, so a
- * second failure leaves one record; a resolved one is kept and a new one made.
- */
 export const recordBillingCleanupFailure = internalMutation({
   args: {
     attempts: v.number(),
@@ -209,10 +179,6 @@ export const recordBillingCleanupFailure = internalMutation({
   }),
 });
 
-/**
- * Internal mutation: Note on a billing cleanup failure that its alert email
- * was queued, so the dashboard shows whether the owner was told.
- */
 export const markBillingCleanupAlertSent = internalMutation({
   args: {
     failureId: v.id("billingCleanupFailures"),
@@ -224,11 +190,6 @@ export const markBillingCleanupAlertSent = internalMutation({
   returns: v.null(),
 });
 
-/**
- * Internal mutation: Mark a billing cleanup failure handled once its billing
- * is cancelled in Stripe. Run it from the Convex dashboard. A second call
- * keeps the first time. Returns when it was resolved, or null for no record.
- */
 export const resolveBillingCleanupFailure = internalMutation({
   args: {
     failureId: v.id("billingCleanupFailures"),

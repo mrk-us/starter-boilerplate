@@ -9,10 +9,6 @@ const PARSE_BASE = "http://return-path.invalid";
 
 export const OAUTH_ERROR_REDIRECT = "/sign-in?error=oauth";
 
-/**
- * A same-origin path, percent-encoded so it is a valid Location header and
- * short enough for OAuth state, or "/" when it is neither.
- */
 export const getReturnPath = (path: unknown): string => {
   if (typeof path !== "string" || !SAME_ORIGIN_PATH.test(path)) {
     return "/";

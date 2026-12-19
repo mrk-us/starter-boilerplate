@@ -2,11 +2,6 @@
 
 import { useEffect } from "react";
 
-/**
- * Keeps the `wco` root class in step with the Window Controls Overlay, which
- * entering fullscreen hides. The root layout sets the first value before
- * hydration, so this handles only later changes.
- */
 export const DesktopClassSync = () => {
   useEffect(() => {
     const overlay = navigator.windowControlsOverlay;

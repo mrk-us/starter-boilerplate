@@ -24,11 +24,6 @@ const PROGRESS_LABEL = {
   unconfirmed: "Verifying your subscription...",
 } as const;
 
-/**
- * Handles post-checkout subscription sync. When the webhook has not updated
- * the subscription yet, it checks Stripe before it goes to the billing page. See
- * https://raw.githubusercontent.com/t3dotgg/stripe-recommendations/refs/heads/main/README.md
- */
 export const CheckoutSuccessHandler = () => {
   const router = useRouter();
   const preCheckoutHash = useSearchParams().get("preCheckoutHash");
