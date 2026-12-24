@@ -713,7 +713,7 @@
       "events": ["all"]
     },
     "stripe": {
-      "apiVersion": "2026-11-18.endive",
+      "apiVersion": "2026-12-16.endive",
       "webhookPath": "/stripe/webhooks",
       "currency": "usd",
       "prices": [

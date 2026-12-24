@@ -15,7 +15,7 @@ export const SUBSCRIPTION_INTERVAL = {
   YEAR: "year",
 } as const;
 
-export const STRIPE_API_VERSION = "2026-11-18.endive" as const;
+export const STRIPE_API_VERSION = "2026-12-16.endive" as const;
 
 export const STRIPE_PRICE_LOOKUP_KEY = {
   PRO_MONTHLY: "pro_monthly",
