@@ -18,12 +18,12 @@
   "devDependencies": {
     "@repo/shared": "workspace:*",
     "@repo/typescript-config": "workspace:*",
-    "@types/node": "^26.6.5",
-    "electron": "43.8.3",
+    "@types/node": "^26.6.12",
+    "electron": "43.10.1",
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
-    "typescript": "^7.0.2",
-    "vite": "^8.3.6"
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
   },
   "productName": "Starter"
 }

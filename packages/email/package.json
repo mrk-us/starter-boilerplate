@@ -16,13 +16,13 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@react-email/ui": "^6.11.16",
+    "@react-email/ui": "^6.11.23",
     "@repo/typescript-config": "workspace:*",
     "@tailwindcss/postcss": "^4.3.5",
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "react-email": "^6.11.16",
+    "react-email": "^6.11.23",
     "tailwindcss": "^4.3.5",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   }
 }

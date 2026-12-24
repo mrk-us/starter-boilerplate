@@ -10,11 +10,11 @@
     "typecheck": "tsc --noEmit -p convex"
   },
   "dependencies": {
-    "@convex-dev/rate-limiter": "^0.4.2",
+    "@convex-dev/rate-limiter": "^0.5.0",
     "@convex-dev/resend": "^0.2.10",
     "@convex-dev/stripe": "^0.2.0",
     "@convex-dev/workos-authkit": "^0.3.0",
-    "@react-email/render": "^2.3.1",
+    "@react-email/render": "^2.3.2",
     "@repo/config": "workspace:*",
     "@repo/email": "workspace:*",
     "@repo/shared": "workspace:*",
@@ -22,15 +22,15 @@
     "@zxcvbn-ts/core": "2.2.1",
     "@zxcvbn-ts/language-common": "2.0.1",
     "@zxcvbn-ts/language-en": "2.1.0",
-    "convex": "^1.51.0",
-    "disposable-email-domains-js": "^2.4.0",
+    "convex": "^1.52.0",
+    "disposable-email-domains-js": "^2.9.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "stripe": "23.2.0",
+    "stripe": "23.4.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^26.6.5",
-    "typescript": "^7.0.2"
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
   }
 }
