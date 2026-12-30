@@ -19,24 +19,12 @@ export const userExistsByAuthId = query({
 // Email is not unique until a user.updated webhook moves the previous owner.
 export const getUserByEmail = internalQuery({
   args: {
-    email: v.union(v.string(), v.array(v.string()), v.null()),
+    email: v.string(),
   },
   handler: async (ctx, args) => {
-    if (!args.email) {
-      return null;
-    }
-
-    const emailToSearch = Array.isArray(args.email)
-      ? args.email[0]
-      : args.email;
-
-    if (!emailToSearch || typeof emailToSearch !== "string") {
-      return null;
-    }
-
     const users = await ctx.db
       .query("users")
-      .withIndex("email", (q) => q.eq("email", emailToSearch))
+      .withIndex("email", (q) => q.eq("email", args.email))
       .take(2);
 
     return users.length === 1 ? users[0] : null;

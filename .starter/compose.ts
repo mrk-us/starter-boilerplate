@@ -87,10 +87,6 @@ interface Manifest {
   preset: string;
   provisioning: {
     appUrl: string;
-    resend: {
-      events: string[];
-      webhookPath: string;
-    };
     stripe: {
       apiVersion: string;
       currency: string;
@@ -650,7 +646,7 @@ const workspaceDescription = (selection: ResolvedSelection): string => {
   if (selection.database) {
     const backend = [
       "Convex functions and schema",
-      ...(selection.auth ? ["WorkOS AuthKit", "Resend"] : []),
+      ...(selection.auth ? ["WorkOS AuthKit", "Cloudflare Email Service"] : []),
       ...(selection.payments ? ["Stripe billing"] : []),
     ];
     lines.push(`- \`packages/backend\` - ${joinList(backend, "and")}.`);
@@ -825,7 +821,7 @@ const writeReadme = async (
       ? `a ${selection.framework === "next" ? "Next.js" : "TanStack Start"} product app`
       : null,
     selection.database ? "Convex" : null,
-    selection.auth ? "WorkOS AuthKit and Resend" : null,
+    selection.auth ? "WorkOS AuthKit and Cloudflare Email Service" : null,
     selection.payments ? "Stripe billing" : null,
     selection.electron ? "Electron" : null,
   ].filter((value): value is string => value !== null);
@@ -850,7 +846,7 @@ const writeReadme = async (
     : "";
 
   const workosEmails = selection.auth
-    ? "\n## WorkOS emails\n\nThe app sends the verification and password reset emails from the WorkOS webhook. In the WorkOS Dashboard, go to Emails > Configuration, select Manage, and turn off the default email verification and password reset emails. If they stay on, users get two emails for each event.\n\n## Auth rate limits\n\nSign-in, sign-up, and password reset limit each visitor by address. The app server signs the address and Convex checks the signature, so both must use the same `WORKOS_API_KEY`, and you must deploy them together. The app reads the last `X-Forwarded-For` entry, so your host must set that entry to the visitor's address. With a CDN in front of your host, the last entry is the CDN's address. Visitors then share one limit, and real users can be blocked.\n"
+    ? "\n## WorkOS emails\n\nThe app sends the verification and password reset emails from the WorkOS webhook. In the WorkOS Dashboard, go to Emails > Configuration, select Manage, and turn off the default email verification and password reset emails. If they stay on, users get two emails for each event.\n\n## Cloudflare Email Service\n\nThe backend sends its transactional emails through [convex-cloudflare-email](https://www.convex.dev/components/convex-cloudflare-email) from `EMAIL_FROM`, which defaults to `no-reply@unremarkable.design`. [Enable Email Sending](https://developers.cloudflare.com/email-service/get-started/send-emails/) for that address's domain in Cloudflare. The Convex deployment also needs `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_EMAIL_API_TOKEN`, a token scoped to that account with Email Sending Edit permission.\n\nTo look up email sent to a user, run `bunx convex run emails/cloudflare:byRecipient '{\"email\":\"user@example.com\"}'` from `packages/backend`. To log late bounces and complaints, subscribe the sending domain's events to a Cloudflare pull queue and set `CLOUDFLARE_EMAIL_QUEUE_ID` and `CLOUDFLARE_QUEUES_API_TOKEN`.\n\n## Auth rate limits\n\nSign-in, sign-up, and password reset limit each visitor by address. The app server signs the address and Convex checks the signature, so both must use the same `WORKOS_API_KEY`, and you must deploy them together. The app reads the last `X-Forwarded-For` entry, so your host must set that entry to the visitor's address. With a CDN in front of your host, the last entry is the CDN's address. Visitors then share one limit, and real users can be blocked.\n"
     : "";
 
   const contents = `# ${PROJECT_TITLE}\n\nA Bun and Turborepo starter with ${capabilities.join(", ")}.\n\n## Requirements\n\n- Bun 1.4.4\n- Node.js 26.0.0 or newer\n\n## Workspaces\n\n${workspaceDescription(selection)}\n\n## Setup\n\n\`\`\`sh\nbun install\n\`\`\`\n${environment}${workosEmails}\n## Commands\n\n\`\`\`sh\n${commands.join("\n")}\n\`\`\`\n`;
@@ -864,12 +860,7 @@ const writePreset = async (
   const provisioning = selection.database
     ? {
         appUrl: manifest.provisioning.appUrl,
-        ...(selection.auth
-          ? {
-              resend: manifest.provisioning.resend,
-              workos: manifest.provisioning.workos,
-            }
-          : {}),
+        ...(selection.auth ? { workos: manifest.provisioning.workos } : {}),
         ...(selection.payments ? { stripe: manifest.provisioning.stripe } : {}),
       }
     : undefined;

@@ -1,7 +1,15 @@
+import { vEmailId } from "convex-cloudflare-email";
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
+import { category } from "./emails/validation";
+
 export default defineSchema({
+  emailHistory: defineTable({
+    category,
+    emailId: vEmailId,
+    recipient: v.string(),
+  }).index("recipient", ["recipient"]),
   users: defineTable({
     authId: v.string(),
     email: v.string(),

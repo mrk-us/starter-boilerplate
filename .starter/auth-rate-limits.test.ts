@@ -32,7 +32,6 @@ const PASSWORD = "Correct-Horse-9";
 const ADDRESS = "203.0.113.5";
 
 const testEnvironment = {
-  RESEND_WEBHOOK_SECRET: "whsec_dGVzdF9yZXNlbmRfd2ViaG9vaw==",
   WORKOS_API_KEY: "sk_test_rate_limits",
   WORKOS_CLIENT_ID: "client_test_rate_limits",
   WORKOS_WEBHOOK_SECRET: "whsec_test_rate_limits",

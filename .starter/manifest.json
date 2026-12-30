@@ -18,7 +18,7 @@
   "selectionRules": [
     "At least one of marketing or app is required.",
     "Framework is required exactly when app is selected.",
-    "Authentication implies Convex and Resend.",
+    "Authentication implies Convex and Cloudflare Email Service.",
     "Stripe requires authentication and Convex.",
     "Electron requires app."
   ],
@@ -465,6 +465,15 @@
       ]
     },
     {
+      "path": "packages/backend/convex/_generated/server.d.ts",
+      "cases": [
+        {
+          "when": { "auth": false },
+          "source": ".starter/variants/backend/neutral/_generated/server.d.ts"
+        }
+      ]
+    },
+    {
       "path": "apps/desktop/src/navigation-hosts.ts",
       "cases": [
         {
@@ -582,7 +591,6 @@
     },
     "packages/backend": {
       "@convex-dev/rate-limiter": "auth",
-      "@convex-dev/resend": "auth",
       "@convex-dev/stripe": "stripe",
       "@convex-dev/workos-authkit": "auth",
       "@react-email/render": "auth",
@@ -595,6 +603,7 @@
       "@zxcvbn-ts/language-common": "auth",
       "@zxcvbn-ts/language-en": "auth",
       "convex": "convex",
+      "convex-cloudflare-email": "auth",
       "disposable-email-domains-js": "auth",
       "react": "auth",
       "react-dom": "auth",
@@ -678,9 +687,11 @@
         "APP_URL=http://localhost:3001"
       ],
       "auth": [
-        "RESEND_API_KEY=",
-        "RESEND_WEBHOOK_SECRET=",
-        "RESEND_FROM_EMAIL=",
+        "CLOUDFLARE_ACCOUNT_ID=",
+        "CLOUDFLARE_EMAIL_API_TOKEN=",
+        "EMAIL_FROM=no-reply@unremarkable.design",
+        "CLOUDFLARE_EMAIL_QUEUE_ID=",
+        "CLOUDFLARE_QUEUES_API_TOKEN=",
         "WORKOS_API_KEY=",
         "WORKOS_ACTION_SECRET=",
         "WORKOS_CLIENT_ID=",
@@ -707,10 +718,6 @@
         "password_reset.created",
         "email_verification.created"
       ]
-    },
-    "resend": {
-      "webhookPath": "/resend/webhooks",
-      "events": ["all"]
     },
     "stripe": {
       "apiVersion": "2026-11-18.endive",

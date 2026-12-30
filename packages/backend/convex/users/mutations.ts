@@ -6,7 +6,7 @@ import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { internalMutation } from "../_generated/server";
 import { AUTH_ERROR_CODE } from "../auth/constants";
-import { fromAddress, resend } from "../emails/index";
+import { queueEmail } from "../emails/cloudflare";
 import { ERROR_MESSAGE } from "../errors/constants";
 import { log } from "../log";
 
@@ -145,8 +145,8 @@ export const queueWelcomeEmail = internalMutation({
       return;
     }
 
-    await resend.sendEmail(ctx, {
-      from: fromAddress(),
+    await queueEmail(ctx, {
+      category: "welcome",
       html: args.html,
       subject: `Welcome to ${APP_NAME}`,
       to: user.email,

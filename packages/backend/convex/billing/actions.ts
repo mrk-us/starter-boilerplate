@@ -569,36 +569,19 @@ const reportBillingCleanupFailure = async (
     ? log.with({ failureId: recorded.data.failureId })
     : log;
 
-  const sent = await tryCatchRaw(() =>
+  const queued = await tryCatchRaw(() =>
     sendBillingCleanupAlert(
       ctx,
       recorded.ok ? recorded.data : { ...report, failedAt: Date.now() }
     )
   );
-  if (!sent.ok) {
+  if (!queued.ok) {
     logger.error(
       recorded.ok
-        ? "[cancelDeletedUserBilling] Failed to send the billing cleanup alert; the failure is recorded:"
-        : "[cancelDeletedUserBilling] Failed to send the billing cleanup alert, and the failure is not recorded:",
+        ? "[cancelDeletedUserBilling] Failed to queue the billing cleanup alert; the failure is recorded:"
+        : "[cancelDeletedUserBilling] Failed to queue the billing cleanup alert, and the failure is not recorded:",
       report.stripeCustomerId,
-      sent.error
-    );
-    return;
-  }
-  if (!(sent.data && recorded.ok)) {
-    return;
-  }
-
-  const stamped = await tryCatchRaw(() =>
-    ctx.runMutation(internal.billing.mutations.markBillingCleanupAlertSent, {
-      failureId: recorded.data.failureId,
-    })
-  );
-  if (!stamped.ok) {
-    logger.error(
-      "[cancelDeletedUserBilling] The billing cleanup alert was queued, but its alertSentAt was not recorded:",
-      report.stripeCustomerId,
-      stamped.error
+      queued.error
     );
   }
 };

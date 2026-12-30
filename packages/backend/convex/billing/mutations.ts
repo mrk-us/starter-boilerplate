@@ -1,10 +1,13 @@
 import { APP_NAME } from "@repo/config";
+import { vEmailId } from "convex-cloudflare-email";
 import { v } from "convex/values";
 
 import { components, internal } from "../_generated/api";
 import type { MutationCtx } from "../_generated/server";
 import { internalMutation } from "../_generated/server";
-import { fromAddress, resend } from "../emails/index";
+import { email, queueEmail } from "../emails/cloudflare";
+import { outcome } from "../emails/status";
+import { log } from "../log";
 import { BILLING_LOCK_DURATION_MS } from "./constants";
 import { canStillCharge } from "./subscription";
 
@@ -111,9 +114,8 @@ export const queueProWelcomeEmail = internalMutation({
     await ctx.db.insert("proWelcomes", {
       stripeSubscriptionId: args.stripeSubscriptionId,
     });
-    await resend.sendEmail(ctx, {
-      from: fromAddress(),
-      headers: [{ name: "X-Email-Category", value: "welcome_to_pro" }],
+    await queueEmail(ctx, {
+      category: "welcome_to_pro",
       html: args.html,
       subject: `Welcome to ${APP_NAME} Pro!`,
       to: user.email,
@@ -157,7 +159,7 @@ export const recordBillingCleanupFailure = internalMutation({
       .first();
 
     if (unresolved) {
-      // alertSentAt is cleared until this failure's own alert is queued
+      // alertSentAt is cleared until Cloudflare accepts this failure's alert
       await ctx.db.patch(unresolved._id, {
         ...failure,
         alertSentAt: undefined,
@@ -179,15 +181,71 @@ export const recordBillingCleanupFailure = internalMutation({
   }),
 });
 
-export const markBillingCleanupAlertSent = internalMutation({
+export const queueBillingCleanupAlert = internalMutation({
   args: {
+    failedAt: v.number(),
+    failureId: v.optional(v.id("billingCleanupFailures")),
+    html: v.string(),
+    subject: v.string(),
+    text: v.string(),
+    to: v.string(),
+  },
+  handler: async (ctx, { failureId, failedAt, ...message }) => {
+    const emailId = await queueEmail(ctx, {
+      ...message,
+      category: "billing_cleanup_failure",
+    });
+    if (failureId) {
+      await ctx.scheduler.runAfter(
+        5000,
+        internal.billing.mutations.checkBillingCleanupAlert,
+        { emailId, failedAt, failureId, recipient: message.to }
+      );
+    }
+  },
+});
+
+export const checkBillingCleanupAlert = internalMutation({
+  args: {
+    emailId: vEmailId,
+    failedAt: v.number(),
     failureId: v.id("billingCleanupFailures"),
+    recipient: v.string(),
   },
   handler: async (ctx, args) => {
-    await ctx.db.patch(args.failureId, { alertSentAt: Date.now() });
-    return null;
+    const failure = await ctx.db.get("billingCleanupFailures", args.failureId);
+    if (
+      failure?.failedAt !== args.failedAt ||
+      failure.alertSentAt !== undefined
+    ) {
+      return;
+    }
+    const status = await email.getStatus(ctx, args.emailId);
+    if (!status) {
+      log.error("Billing alert missing from email history", args.emailId);
+      return;
+    }
+    const result = outcome(status, args.recipient);
+    if (result === "pending" || result === "sending") {
+      await ctx.scheduler.runAt(
+        Math.max(Date.now() + 30_000, status.nextAttemptAt ?? 0),
+        internal.billing.mutations.checkBillingCleanupAlert,
+        args
+      );
+      return;
+    }
+    if (result === "delivered" || result === "queued") {
+      await ctx.db.patch("billingCleanupFailures", args.failureId, {
+        alertSentAt: status.completedAt ?? status.updatedAt,
+      });
+      return;
+    }
+    log
+      .with({ emailId: args.emailId, failureId: args.failureId, result })
+      .error(
+        "Could not confirm the billing cleanup alert. Check Cloudflare before retrying."
+      );
   },
-  returns: v.null(),
 });
 
 export const resolveBillingCleanupFailure = internalMutation({

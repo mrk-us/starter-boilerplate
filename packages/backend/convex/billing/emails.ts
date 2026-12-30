@@ -6,9 +6,9 @@ import WelcomeToProEmail from "@repo/email/emails/welcome-to-pro-email";
 import { v } from "convex/values";
 
 import { internal } from "../_generated/api";
-import type { ActionCtx } from "../_generated/server";
+import type { Id } from "../_generated/dataModel";
 import { internalAction } from "../_generated/server";
-import { fromAddress, resend } from "../emails/index";
+import type { ActionCtx } from "../_generated/server";
 import { readEnv } from "../env";
 import { log } from "../log";
 import { stripeCustomerDashboardUrl } from "./stripe";
@@ -17,7 +17,7 @@ interface BillingCleanupFailure {
   readonly attempts: number;
   readonly authId: string;
   readonly failedAt: number;
-  readonly failureId?: string;
+  readonly failureId?: Id<"billingCleanupFailures">;
   readonly lastErrorSummary: string;
   readonly stripeCustomerId: string;
   readonly subscriptionIds?: readonly string[];
@@ -33,7 +33,7 @@ export const sendBillingCleanupAlert = async (
       "BILLING_ALERT_EMAIL is not set, so no alert was sent; cancel the customer's subscriptions in Stripe:",
       failure.stripeCustomerId
     );
-    return false;
+    return;
   }
 
   const template = BillingCleanupFailureEmail({
@@ -45,15 +45,14 @@ export const sendBillingCleanupAlert = async (
     render(template),
     render(template, { plainText: true }),
   ]);
-  await resend.sendEmail(ctx, {
-    from: fromAddress(),
-    headers: [{ name: "X-Email-Category", value: "billing_cleanup_failure" }],
+  await ctx.runMutation(internal.billing.mutations.queueBillingCleanupAlert, {
+    failedAt: failure.failedAt,
+    failureId: failure.failureId,
     html,
     subject: `Action needed: cancel Stripe billing for customer ${failure.stripeCustomerId} of a deleted user`,
     text,
     to,
   });
-  return true;
 };
 
 export const sendWelcomeToProEmail = internalAction({

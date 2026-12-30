@@ -146,9 +146,9 @@ const config = defineConfig({
       ],
       rules: restrictImports({
         allowTypeImports: true,
-        globs: ["stripe/**", "@workos-inc/node/**", "resend/**"],
+        globs: ["stripe/**", "@workos-inc/node/**"],
         message: "Use stripeApi or workosApi for provider calls.",
-        names: ["stripe", "@workos-inc/node", "resend"],
+        names: ["stripe", "@workos-inc/node"],
       }),
     },
   ],

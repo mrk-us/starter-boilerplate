@@ -36,7 +36,6 @@ const CODE = "123456";
 const PASSWORD = "correct horse battery staple";
 
 const testEnvironment = {
-  RESEND_WEBHOOK_SECRET: "whsec_dGVzdF9yZXNlbmRfd2ViaG9vaw==",
   WORKOS_API_KEY: "sk_test_sign_up",
   WORKOS_CLIENT_ID: "client_test_sign_up",
   WORKOS_WEBHOOK_SECRET: "whsec_test_sign_up",
