@@ -7,7 +7,7 @@ Bun 1.4.4 Turborepo and the template that `@mrk-us/create-app` generates project
 - `apps/app` - Next.js product app (port 3001). Its TanStack Start counterpart is `.starter/units/app-tanstack`, which becomes `apps/app` when that framework is selected.
 - `apps/desktop` - Electron app that hosts `apps/app` and runs the main-process services it calls through the preload API.
 - `apps/web` - Next.js marketing site (port 3000).
-- `packages/backend` - Convex functions and schema, WorkOS AuthKit, Resend and Stripe billing.
+- `packages/backend` - Convex functions and schema, WorkOS AuthKit, Cloudflare Email Service, and Stripe billing.
 - `packages/email` - React Email templates (preview on port 3002).
 - `packages/shared` - Utilities, error types and the desktop bridge contract shared across workspaces.
 - `packages/ui` - Shared Base UI and Tailwind design-system primitives.

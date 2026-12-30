@@ -1,7 +1,15 @@
+import { vEmailId } from "convex-cloudflare-email";
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
+import { category } from "./emails/validation";
+
 export default defineSchema({
+  emailHistory: defineTable({
+    category,
+    emailId: vEmailId,
+    recipient: v.string(),
+  }).index("recipient", ["recipient"]),
   users: defineTable({
     authId: v.string(),
     // While set and in the future, one action owns this user's checkout or
@@ -54,7 +62,7 @@ export default defineSchema({
   // gave up on or stopped on a bug. The owner cancels it in Stripe, then sets
   // resolvedAt. A customer has at most one unresolved row; a later one updates it.
   billingCleanupFailures: defineTable({
-    // When the alert for the latest failure was queued to BILLING_ALERT_EMAIL
+    // When Cloudflare accepted the latest alert for BILLING_ALERT_EMAIL
     alertSentAt: v.optional(v.number()),
     attempts: v.number(),
     authId: v.string(),

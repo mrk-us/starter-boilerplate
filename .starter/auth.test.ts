@@ -39,7 +39,6 @@ const modules = {
 };
 
 const testEnvironment = {
-  RESEND_WEBHOOK_SECRET: "whsec_dGVzdF9yZXNlbmRfd2ViaG9vaw==",
   WORKOS_API_KEY: "sk_test_user_sync",
   WORKOS_CLIENT_ID: "client_test_user_sync",
   WORKOS_WEBHOOK_SECRET: "whsec_test_user_sync",
@@ -231,17 +230,6 @@ describe("user update events", () => {
       updatedEvent("gone@example.com", "2026-01-01T00:00:00.000Z")
     );
     expect(await t.run((ctx) => ctx.db.query("users").collect())).toEqual([]);
-  });
-});
-
-describe("webhook signature failures", () => {
-  test("Resend returns 400 for an unsigned request", async () => {
-    const t = convexTest(schema, modules);
-    const response = await t.fetch("/resend/webhooks", {
-      body: "{}",
-      method: "POST",
-    });
-    expect(response.status).toBe(400);
   });
 });
 

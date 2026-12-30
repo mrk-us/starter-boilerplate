@@ -20,8 +20,10 @@ import type * as auth_validation from "../auth/validation.js";
 import type * as auth_workos from "../auth/workos.js";
 import type * as crons from "../crons.js";
 import type * as emails_actions from "../emails/actions.js";
+import type * as emails_cloudflare from "../emails/cloudflare.js";
 import type * as emails_events from "../emails/events.js";
-import type * as emails_index from "../emails/index.js";
+import type * as emails_status from "../emails/status.js";
+import type * as emails_validation from "../emails/validation.js";
 import type * as env from "../env.js";
 import type * as errors_constants from "../errors/constants.js";
 import type * as health from "../health.js";
@@ -55,8 +57,10 @@ declare const fullApi: ApiFromModules<{
   "auth/workos": typeof auth_workos;
   crons: typeof crons;
   "emails/actions": typeof emails_actions;
+  "emails/cloudflare": typeof emails_cloudflare;
   "emails/events": typeof emails_events;
-  "emails/index": typeof emails_index;
+  "emails/status": typeof emails_status;
+  "emails/validation": typeof emails_validation;
   env: typeof env;
   "errors/constants": typeof errors_constants;
   health: typeof health;
@@ -83,7 +87,7 @@ export declare const internal: FilterApi<
 >;
 
 export declare const components: {
+  cloudflareEmail: import("convex-cloudflare-email/_generated/component.js").ComponentApi<"cloudflareEmail">;
   workOSAuthKit: import("@convex-dev/workos-authkit/_generated/component.js").ComponentApi<"workOSAuthKit">;
-  resend: import("@convex-dev/resend/_generated/component.js").ComponentApi<"resend">;
   rateLimiter: import("@convex-dev/rate-limiter/_generated/component.js").ComponentApi<"rateLimiter">;
 };

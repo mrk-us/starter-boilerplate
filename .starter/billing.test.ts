@@ -23,7 +23,7 @@ import {
 } from "../packages/backend/convex/billing/actions";
 import { getSubscriptionStatusForUser } from "../packages/backend/convex/billing/helpers";
 import { stripeApi } from "../packages/backend/convex/billing/stripe";
-import { resend } from "../packages/backend/convex/emails/index";
+import { email } from "../packages/backend/convex/emails/cloudflare";
 import schema from "../packages/backend/convex/schema";
 import { ExternalServiceError } from "../packages/backend/convex/services";
 import stripeSchema from "../packages/backend/node_modules/@convex-dev/stripe/src/component/schema";
@@ -40,8 +40,9 @@ const modules = {
 const testEnvironment = {
   APP_URL: "https://app.example",
   BILLING_ALERT_EMAIL: "owner@example.com",
-  RESEND_FROM_EMAIL: "app@example.com",
-  RESEND_WEBHOOK_SECRET: "whsec_dGVzdF9yZXNlbmRfd2ViaG9vaw==",
+  CLOUDFLARE_ACCOUNT_ID: "0123456789abcdef0123456789abcdef",
+  CLOUDFLARE_EMAIL_API_TOKEN: "cloudflare_test_token",
+  EMAIL_FROM: "app@example.com",
   STRIPE_SECRET_KEY: "sk_test_billing",
 };
 const previousEnvironment = Object.fromEntries(
@@ -60,7 +61,7 @@ const stripe = {
 
 beforeAll(() => {
   Object.assign(process.env, testEnvironment);
-  spyOn(resend, "sendEmail").mockImplementation(sendEmail as never);
+  spyOn(email, "sendEmail").mockImplementation(sendEmail as never);
   for (const [name, implementation] of Object.entries(stripe)) {
     spyOn(stripeApi, name as keyof typeof stripe).mockImplementation(
       implementation as never
@@ -135,6 +136,27 @@ describe("welcome to Pro email", () => {
 
     await send("sub_second");
     expect(sendEmail).toHaveBeenCalledTimes(2);
+  });
+
+  test("is not queued with a malformed Cloudflare account ID", async () => {
+    const t = createBackend();
+    const userId = await addUser(t);
+    process.env.CLOUDFLARE_ACCOUNT_ID = "not-an-account";
+    try {
+      await expect(
+        t.mutation(internal.billing.mutations.queueProWelcomeEmail, {
+          html: "Welcome",
+          stripeSubscriptionId: "sub_first",
+          userId,
+        })
+      ).rejects.toBeInstanceOf(Error);
+    } finally {
+      process.env.CLOUDFLARE_ACCOUNT_ID = testEnvironment.CLOUDFLARE_ACCOUNT_ID;
+    }
+    expect(sendEmail).not.toHaveBeenCalled();
+    expect(await t.run((ctx) => ctx.db.query("proWelcomes").collect())).toEqual(
+      []
+    );
   });
 
   test("is not scheduled again for a subscription that got it", async () => {
@@ -358,7 +380,9 @@ describe("billing of a deleted user", () => {
     const t = createBackend();
     await cancel(t, 7);
 
-    expect(await scheduledFunctions(t)).toEqual([]);
+    expect(await scheduledFunctions(t)).toMatchObject([
+      { name: "billing/mutations:checkBillingCleanupAlert" },
+    ]);
     expect(await failures(t)).toMatchObject([
       { attempts: 8, authId: "user_deleted", stripeCustomerId: "cus_deleted" },
     ]);

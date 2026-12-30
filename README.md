@@ -1,6 +1,6 @@
 # Starter monorepo with WorkOS and Stripe
 
-A Bun and Turborepo starter for a Next.js product with WorkOS authentication, Convex, Stripe billing, Resend email, shared Base UI components, and an Electron desktop shell.
+A Bun and Turborepo starter for a Next.js product with WorkOS authentication, Convex, Stripe billing, Cloudflare Email Service, shared Base UI components, and an Electron desktop shell.
 
 ## Requirements
 
@@ -16,7 +16,7 @@ A local Convex deployment runs Node actions with the `node` command on your PATH
 - `apps/app`: authenticated Next.js product app on port 3001
 - `apps/web`: public Next.js site on port 3000
 - `apps/desktop`: Electron shell for `apps/app`
-- `packages/backend`: Convex functions, WorkOS integration, Stripe billing, R2 storage, and Resend delivery
+- `packages/backend`: Convex functions, WorkOS integration, Stripe billing, R2 storage, and Cloudflare Email Service delivery
 - `packages/email`: React Email templates and local preview server
 - `packages/ui`: shared shadcn components built on Base UI, Tailwind CSS, and Typeset
 - `packages/config`: shared runtime configuration
@@ -44,6 +44,8 @@ https://<your-convex-site>.convex.site/workos/webhook
 ```
 
 The app sends the verification and password reset emails from that webhook. In the WorkOS Dashboard, go to Emails > Configuration, select Manage, and turn off the default email verification and password reset emails. If they stay on, users get two emails for each event.
+
+The backend sends its transactional emails through [convex-cloudflare-email](https://www.convex.dev/components/convex-cloudflare-email). [Enable Email Sending](https://developers.cloudflare.com/email-service/get-started/send-emails/) for the sender's domain in Cloudflare, then set `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_EMAIL_API_TOKEN`, and `EMAIL_FROM` on the Convex deployment. Use a token scoped to that account with Email Sending Edit permission. `EMAIL_FROM` defaults to `no-reply@unremarkable.design`. To log late bounces and complaints, subscribe the sending domain's events to a Cloudflare pull queue and set `CLOUDFLARE_EMAIL_QUEUE_ID` and `CLOUDFLARE_QUEUES_API_TOKEN`.
 
 Sign-in, sign-up, and password reset limit each visitor by address. The app server signs the address and Convex checks the signature, so both must use the same `WORKOS_API_KEY`, and you must deploy them together. The app reads the last `X-Forwarded-For` entry, so your host must set that entry to the visitor's address. With a CDN in front of your host, the last entry is the CDN's address. Visitors then share one limit, and real users can be blocked.
 

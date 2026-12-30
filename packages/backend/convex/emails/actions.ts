@@ -9,7 +9,6 @@ import WelcomeEmail from "@repo/email/emails/welcome-email";
 import { v } from "convex/values";
 
 import { internal } from "../_generated/api";
-import type { ActionCtx } from "../_generated/server";
 import { internalAction } from "../_generated/server";
 import { createEmailLinkToken } from "../auth/proofs";
 import { loggableWorkosFailure, workosApi } from "../auth/workos";
@@ -17,24 +16,10 @@ import { appUrl } from "../env";
 import { log } from "../log";
 import { rateLimiter } from "../ratelimiter";
 import { catchServiceError } from "../services";
-import { fromAddress, resend } from "./index";
 
 // Webhook events omit the code and the token, so a failed lookup would lose the
 // email. These are the waits before each new lookup.
 const LOOKUP_RETRY_DELAYS_MS = [5000, 30_000, 120_000];
-
-const sendEmail = async (
-  ctx: ActionCtx,
-  email: {
-    headers: { name: string; value: string }[];
-    subject: string;
-    to: string;
-  },
-  template: Parameters<typeof render>[0]
-) => {
-  const html = await render(template);
-  await resend.sendEmail(ctx, { ...email, from: fromAddress(), html });
-};
 
 export const sendEmailVerificationEmail = internalAction({
   args: {
@@ -97,18 +82,17 @@ export const sendEmailVerificationEmail = internalAction({
     );
     const verificationUrl = `${appUrl()}/verify-email?email=${encodeURIComponent(emailVerification.email)}&token=${linkToken}`;
 
-    await sendEmail(
-      ctx,
-      {
-        headers: [{ name: "X-Email-Category", value: "email_verification" }],
-        subject: "Verify your email",
-        to: emailVerification.email,
-      },
-      VerifyEmailEmail({
-        code: emailVerification.code,
-        url: verificationUrl,
-      })
-    );
+    await ctx.runMutation(internal.emails.cloudflare.enqueue, {
+      category: "email_verification",
+      subject: "Verify your email",
+      to: emailVerification.email,
+      html: await render(
+        VerifyEmailEmail({
+          code: emailVerification.code,
+          url: verificationUrl,
+        })
+      ),
+    });
   },
 });
 
@@ -165,15 +149,12 @@ export const sendPasswordResetEmail = internalAction({
 
     const resetUrl = `${appUrl()}/reset-password?token=${passwordReset.passwordResetToken}`;
 
-    await sendEmail(
-      ctx,
-      {
-        headers: [{ name: "X-Email-Category", value: "password_reset" }],
-        subject: "Reset your password",
-        to: passwordReset.email,
-      },
-      PasswordResetEmail({ url: resetUrl })
-    );
+    await ctx.runMutation(internal.emails.cloudflare.enqueue, {
+      category: "password_reset",
+      subject: "Reset your password",
+      to: passwordReset.email,
+      html: await render(PasswordResetEmail({ url: resetUrl })),
+    });
   },
 });
 
@@ -191,18 +172,17 @@ export const sendAccountExistsEmail = internalAction({
       return;
     }
 
-    await sendEmail(
-      ctx,
-      {
-        headers: [{ name: "X-Email-Category", value: "account_exists" }],
-        subject: `You already have a ${APP_NAME} account`,
-        to: args.email,
-      },
-      AccountExistsEmail({
-        resetUrl: `${appUrl()}/forgot-password`,
-        signInUrl: `${appUrl()}/sign-in`,
-      })
-    );
+    await ctx.runMutation(internal.emails.cloudflare.enqueue, {
+      category: "account_exists",
+      subject: `You already have a ${APP_NAME} account`,
+      to: args.email,
+      html: await render(
+        AccountExistsEmail({
+          resetUrl: `${appUrl()}/forgot-password`,
+          signInUrl: `${appUrl()}/sign-in`,
+        })
+      ),
+    });
   },
 });
 

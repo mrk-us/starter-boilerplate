@@ -25,9 +25,6 @@ dist
 # turbo
 .turbo
 
-# local starter provisioning progress
-.starter/setup-state.json
-
 # misc
 .DS_Store
 *.pem

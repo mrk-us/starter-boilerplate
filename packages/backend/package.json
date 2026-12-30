@@ -11,7 +11,6 @@
   },
   "dependencies": {
     "@convex-dev/rate-limiter": "^0.4.2",
-    "@convex-dev/resend": "^0.2.10",
     "@convex-dev/stripe": "^0.2.0",
     "@convex-dev/workos-authkit": "^0.3.0",
     "@react-email/render": "^2.3.1",
@@ -23,6 +22,7 @@
     "@zxcvbn-ts/language-common": "2.0.1",
     "@zxcvbn-ts/language-en": "2.1.0",
     "convex": "^1.51.0",
+    "convex-cloudflare-email": "0.1.0-beta.0",
     "disposable-email-domains-js": "^2.4.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",

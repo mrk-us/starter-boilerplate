@@ -24,7 +24,8 @@ import type { MaterializedProject, Selection } from "./compose";
 
 const TEXT_SOURCE_PATTERN = /\.(?:cjs|css|js|json|jsx|mjs|ts|tsx)$/u;
 const CONVEX_IMPORT_PATTERN = /from ["'](?:convex|@convex-dev|@repo\/backend)/u;
-const AUTH_IMPORT_PATTERN = /from ["'][^"']*(?:workos|resend|@repo\/email)/iu;
+const AUTH_IMPORT_PATTERN =
+  /from ["'][^"']*(?:workos|cloudflare-email|@repo\/email)/iu;
 const STRIPE_IMPORT_PATTERN = /from ["'][^"']*stripe/iu;
 const ELECTRON_APP_PATTERN =
   /DESKTOP_ROOT_CLASS_SCRIPT|DesktopClassSync|ElectronWindow|window\.desktop|navigator\.windowControlsOverlay|electron:\[/u;
@@ -511,7 +512,7 @@ describe("materialization", () => {
           [...dependencies].some(
             (name) =>
               name.includes("workos") ||
-              name.includes("resend") ||
+              name.includes("cloudflare") ||
               name === "@repo/email"
           )
         ).toBe(false);
