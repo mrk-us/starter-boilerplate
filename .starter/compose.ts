@@ -835,14 +835,12 @@ const writeReadme = async (
       : []),
   ];
   const environment = selection.database
-    ? `\n## Environment\n\nThe create-app provider flow writes the ignored local environment files. If provider setup was skipped, use these files as the contract:\n\n${[
+    ? `\n## Environment\n\nThe ignored \`.env.local\` files hold the local environment. These examples list the variables:\n\n${[
         selection.app ? "- `apps/app/.env.local.example`" : null,
         "- `packages/backend/.env.example`",
       ]
         .filter(Boolean)
-        .join(
-          "\n"
-        )}\n\nResume an interrupted setup with \`bunx @mrk-us/create-app --resume .\`.\n${selection.auth ? LOCAL_NODE_NOTE : ""}`
+        .join("\n")}\n${selection.auth ? LOCAL_NODE_NOTE : ""}`
     : "";
 
   const workosEmails = selection.auth
@@ -864,6 +862,7 @@ const writePreset = async (
         ...(selection.payments ? { stripe: manifest.provisioning.stripe } : {}),
       }
     : undefined;
+  await writeText(nodePath.join(destination, ".starter/.gitignore"), "*\n");
   await writeJson(nodePath.join(destination, ".starter/preset.json"), {
     manifestSchemaVersion: manifest.schemaVersion,
     preset: manifest.preset,
